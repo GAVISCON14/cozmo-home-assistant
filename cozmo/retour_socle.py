@@ -1,8 +1,9 @@
-"""Retour de Cozmo à son socle, à partir de la position calculée par le robot.
+"""Retour de Cozmo à son socle, de mémoire puis à la caméra.
 
-Cozmo ne sait pas reconnaître son socle avec PyCozmo. Il retient donc sa position
-tant qu'il est posé dessus, revient devant, puis recule jusqu'aux contacts.
-La position est oubliée s'il est soulevé ou si la connexion est coupée.
+Cozmo retient sa position tant qu'il est posé sur le socle. Pour rentrer, il revient
+devant, cherche l'étiquette du socle avec sa caméra (etiquette.py), corrige sa position,
+fait demi-tour, puis recule jusqu'aux contacts. S'il a été soulevé ou si la connexion a
+été coupée, il a oublié où est le socle : il tourne sur lui-même pour trouver l'étiquette.
 
 Méthode et mesures reprises du projet SmartCozmo (Apache-2.0) :
 https://github.com/sun4git/SmartCozmo/blob/main/docs/return-to-charger.md
@@ -10,8 +11,13 @@ https://github.com/sun4git/SmartCozmo/blob/main/docs/return-to-charger.md
 import logging
 import math
 import os
+import statistics
 import threading
 import time
+
+import numpy as np
+
+from . import etiquette
 
 log = logging.getLogger("retour_socle")
 
@@ -25,11 +31,20 @@ DISTANCE_MAX_MM = 3000.0
 VITESSE, VITESSE_LENTE, VITESSE_TOUR = 80.0, 40.0, 50.0
 VITESSE_RECUL = 60.0
 TOLERANCE_DEG = 1.5
-BLOCAGE_DEG = 10.0
+BLOCAGE_DEG = 14.0
 ATTENTE_CONTACT_S = 10.0
 SILENCE_MAX_S = 1.0
 PAS_S = 0.04
-ESSAIS = 2
+ESSAIS = 3
+ETIQUETTE_MM = 70.0       # de l'étiquette au centre de Cozmo quand il est sur le socle (estimation)
+CAMERA_MM = 5.0           # de ce centre à la caméra
+PAS_RECHERCHE_DEG = 28.0
+IMAGE_STABLE_S = 0.35     # laisser l'image se stabiliser après un mouvement
+IMAGES_RECHERCHE, IMAGES_MESURE = 3, 7
+CORRECTIONS = 4
+EXPLORER_MM, EXPLORER_DEG = 500.0, (0, 120)
+VERIFIER_MM, PISTES_MAX = 300.0, 4
+RECALE_MM, RECALE_DEG = 8.0, 3.0
 MESURES_FAIBLES = 3
 ENTRE_MESURES_S = 5.0
 
@@ -80,6 +95,9 @@ class RetourSocle:
         self._derniere_mesure = 0.0
         self._deja_tente = False
         self._en_cours = False
+        self._origine = None
+        self._ecartees = []
+        self._derniere_image = None
 
     # --- appelé à chaque message d'état du robot (environ 30 par seconde) ---
 
@@ -170,6 +188,7 @@ class RetourSocle:
         try:
             self._en_cours = True
             cap = cli.pose.rotation.angle_z.degrees
+            self._origine = cli.pose.origin_id
             self._detecteur_vide(cli, False)
             self._rouler_droit(cli, DEVANT_MM / VITESSE_RECUL, VITESSE_RECUL, cap)
             self.etat = "socle mémorisé" if self._socle else "socle inconnu"
@@ -184,28 +203,43 @@ class RetourSocle:
     # --- trajet ---
 
     def _trajet(self, cli):
-        socle = self._socle
-        if socle is None:
-            raise Echec("socle inconnu")
         try:
             cli.cancel_anim()
         except Exception:  # noqa: BLE001 - aucune animation en cours
             pass
+        self._origine = cli.pose.origin_id
+        self._ecartees = []
+        self._detecteur_vide(cli, True)
+        camera = self.session._camera_on
+        if not camera:
+            self.session._do_camera(True)
+        try:
+            self._trajet_camera(cli)
+        finally:
+            if not camera:
+                self.session._do_camera(False)
+
+    def _trajet_camera(self, cli):
+        socle = self._socle[:3] if self._socle else None
         raison = "contacts non trouvés"
         for essai in range(1, ESSAIS + 1):
             self._detecteur_vide(cli, True)
-            cx, cy, cap, _ = socle
-            c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
-            dx, dy = cli.pose.position.x - cx, cli.pose.position.y - cy
-            if math.hypot(dx, dy) > DISTANCE_MAX_MM:
-                raise Echec("socle trop loin")
-            for devant, cote in etapes(dx * c + dy * s, -dx * s + dy * c):
-                self._aller(cli, cx + devant * c - cote * s, cy + devant * s + cote * c)
+            if socle:
+                self._devant(cli, socle)
+                self._tourner(cli, socle[2] + 180)
+            vu = self._chercher(cli)
+            if vu:
+                socle = self._ajuster(cli, vu)
+            elif socle is None:
+                socle = self._ajuster(cli, self._explorer(cli))
+            else:
+                log.info("Essai %d : étiquette non vue, position de mémoire", essai)
+            cap = socle[2]
             self._tourner(cli, cap)
 
             self._detecteur_vide(cli, False)
             duree = (DEVANT_MM + MARGE_RECUL_MM) / VITESSE_RECUL
-            droit = self._rouler_droit(cli, duree, -VITESSE_RECUL, cap, jusqu_au_socle=True)
+            droit = self._rouler_droit(cli, duree, -VITESSE_RECUL, cap, jusqu_au_socle=True, axe=socle)
             self._arret(cli)
             if droit and self._attendre_contact(cli):
                 return
@@ -214,6 +248,136 @@ class RetourSocle:
             if essai < ESSAIS:
                 self._rouler_droit(cli, DEVANT_MM / VITESSE_RECUL, VITESSE_RECUL, cap)
         raise Echec(raison)
+
+    def _devant(self, cli, socle):
+        """Va au point d'arrêt devant le socle, sans le percuter."""
+        cx, cy, cap = socle
+        c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
+        dx, dy = cli.pose.position.x - cx, cli.pose.position.y - cy
+        if math.hypot(dx, dy) > DISTANCE_MAX_MM:
+            raise Echec("socle trop loin")
+        for devant, cote in etapes(dx * c + dy * s, -dx * s + dy * c):
+            self._aller(cli, cx + devant * c - cote * s, cy + devant * s + cote * c)
+
+    # --- caméra ---
+
+    def _images(self, cli, nombre):
+        """Images prises à l'arrêt, une fois le mouvement fini."""
+        self._arret(cli)
+        depuis = time.time() + IMAGE_STABLE_S
+        fin = time.monotonic() + IMAGE_STABLE_S + 0.4 * nombre + 0.6
+        images = []
+        while len(images) < nombre and time.monotonic() < fin:
+            self._controle(cli)
+            with self.session._lock:
+                image, instant = self.session._last_image, self.session._last_image_ts or 0.0
+            if image is None or instant <= depuis:
+                time.sleep(PAS_S)
+                continue
+            depuis = instant
+            images.append(np.asarray(image.convert("L")))
+        return images
+
+    def _regarder(self, cli, nombre, moyenne=False):
+        """Position (x, y, angle) du socle d'après la caméra, ou None."""
+        images = self._images(cli, nombre)
+        if moyenne and images:
+            images = [np.mean(images, axis=0).astype(np.uint8)]  # moins de grain, on voit plus loin
+        self._derniere_image = images[-1] if images else None
+        vues = [v for v in (etiquette.reperer(i, cli.head_angle.degrees) for i in images) if v]
+        if not vues or len(vues) * 2 < len(images):
+            return None
+        distance, cote, lacet = (statistics.median(getattr(v, n) for v in vues)
+                                 for n in ("distance", "cote", "lacet"))
+        log.info("Étiquette vue à %.0f mm, côté %.0f mm, angle %.0f degrés (%d images sur %d)",
+                 distance, cote, lacet, len(vues), len(images))
+        cap = cli.pose.rotation.angle_z.degrees
+        c, s = math.cos(math.radians(cap)), math.sin(math.radians(cap))
+        devant = distance + CAMERA_MM
+        x = cli.pose.position.x + devant * c - cote * s
+        y = cli.pose.position.y + devant * s + cote * c
+        axe = ecart_angle(cap + 180 - lacet)
+        r = math.radians(axe)
+        return x + ETIQUETTE_MM * math.cos(r), y + ETIQUETTE_MM * math.sin(r), axe
+
+    def _chercher(self, cli):
+        """Regarde devant, puis fait un tour complet en s'arrêtant pour bien regarder."""
+        self.etat = "cherche l'étiquette"
+        cli.set_head_angle(0.0)
+        cli.set_lift_height(32.0)
+        time.sleep(0.6)
+        depart = cli.pose.rotation.angle_z.degrees
+        pas = math.ceil(360 / PAS_RECHERCHE_DEG)
+        pistes = []
+        for i in range(pas):
+            if i:
+                # Une fois à gauche, une fois à droite, de plus en plus loin.
+                self._tourner(cli, depart + PAS_RECHERCHE_DEG * ((i + 1) // 2) * (1 if i % 2 else -1))
+            vu = self._regarder(cli, IMAGES_RECHERCHE, moyenne=True)
+            if vu:
+                self.etat = "étiquette vue"
+                return vu
+            if self._derniere_image is not None:
+                p, cap = cli.pose.position, cli.pose.rotation.angle_z.degrees
+                for tourne, distance in etiquette.soupcons(self._derniere_image)[:2]:
+                    r = math.radians(cap + tourne)
+                    pistes.append((distance, p.x + distance * math.cos(r), p.y + distance * math.sin(r)))
+        self._tourner(cli, depart)
+        return self._verifier(cli, pistes)
+
+    def _verifier(self, cli, pistes):
+        """S'approche des taches qui pourraient être l'étiquette, les plus proches d'abord."""
+        for _, x, y in sorted(pistes):
+            if any(math.hypot(x - a, y - b) < 200 for a, b in self._ecartees):
+                continue
+            if len(self._ecartees) >= PISTES_MAX:
+                break
+            self._ecartees.append((x, y))
+            log.info("Tache claire au loin, je vais voir de plus près")
+            for _ in range(2):
+                dx, dy = x - cli.pose.position.x, y - cli.pose.position.y
+                reste, cap = math.hypot(dx, dy), math.atan2(dy, dx)
+                avance = min(reste - VERIFIER_MM, 500.0)
+                if avance > 20:
+                    self._aller(cli, cli.pose.position.x + avance * math.cos(cap),
+                                cli.pose.position.y + avance * math.sin(cap))
+                self._tourner(cli, math.degrees(cap))
+                vu = self._regarder(cli, IMAGES_RECHERCHE, moyenne=True)
+                if vu:
+                    self.etat = "étiquette vue"
+                    return vu
+        return None
+
+    def _explorer(self, cli):
+        """L'étiquette ne se reconnaît que d'assez près : chercher d'un peu plus loin."""
+        depart = cli.pose.rotation.angle_z.degrees
+        for tour in EXPLORER_DEG:
+            r = math.radians(depart + tour)
+            log.info("Étiquette non vue, je cherche un peu plus loin")
+            self._aller(cli, cli.pose.position.x + EXPLORER_MM * math.cos(r),
+                        cli.pose.position.y + EXPLORER_MM * math.sin(r))
+            vu = self._chercher(cli)
+            if vu:
+                return vu
+        raise Echec("étiquette du socle non trouvée")
+
+    def _ajuster(self, cli, socle):
+        """Se place devant le socle et mesure de nouveau, jusqu'à ce que la position ne change plus."""
+        for _ in range(CORRECTIONS):
+            self._devant(cli, socle)
+            r = math.radians(socle[2])
+            ex = socle[0] - ETIQUETTE_MM * math.cos(r) - cli.pose.position.x
+            ey = socle[1] - ETIQUETTE_MM * math.sin(r) - cli.pose.position.y
+            self._tourner(cli, math.degrees(math.atan2(ey, ex)))
+            nouveau = self._regarder(cli, IMAGES_MESURE)
+            if nouveau is None:
+                return socle
+            bouge = math.hypot(nouveau[0] - socle[0], nouveau[1] - socle[1])
+            tourne = abs(ecart_angle(nouveau[2] - socle[2]))
+            socle = nouveau
+            if bouge < RECALE_MM and tourne < RECALE_DEG:
+                break
+        return socle
 
     def _controle(self, cli, vide=True):
         """À chaque pas : tout ce qui doit arrêter le trajet."""
@@ -224,7 +388,7 @@ class RetourSocle:
         if time.time() - (self.session._last_state_ts or 0) > SILENCE_MAX_S:
             raise Echec("connexion perdue")
         drapeaux = int(cli.robot_status or 0)
-        if drapeaux & (SOULEVE | TOMBE) or self._socle is None:
+        if drapeaux & (SOULEVE | TOMBE) or cli.pose.origin_id != self._origine:
             raise Echec("soulevé")
         if vide and drapeaux & VIDE:
             self._roues(cli, -VITESSE_LENTE, -VITESSE_LENTE)
@@ -273,13 +437,21 @@ class RetourSocle:
                 self._roues(cli, -v, v)
             time.sleep(PAS_S)
 
-    def _rouler_droit(self, cli, duree, vitesse, cap, jusqu_au_socle=False):
-        """Faux si une chenille se coince (il pivote malgré la correction)."""
+    def _rouler_droit(self, cli, duree, vitesse, cap, jusqu_au_socle=False, axe=None):
+        """Faux si une chenille se coince (il pivote malgré la correction).
+
+        Avec « axe », rejoint en reculant la ligne qui passe par le milieu du socle.
+        """
+        droit = cap
         fin = time.monotonic() + duree
         while time.monotonic() < fin:
             drapeaux = self._controle(cli, vide=False)
             if jusqu_au_socle and drapeaux & SUR_SOCLE:
                 break
+            if axe:
+                r = math.radians(droit)
+                ecart = -(cli.pose.position.x - axe[0]) * math.sin(r) + (cli.pose.position.y - axe[1]) * math.cos(r)
+                cap = droit + borne(ecart * 0.5, -8, 8)
             if abs(ecart_angle(cap - cli.pose.rotation.angle_z.degrees)) > BLOCAGE_DEG:
                 return False
             self._rouler(cli, vitesse, cap)

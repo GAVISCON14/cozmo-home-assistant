@@ -16,11 +16,11 @@ RUN mkdir -p /app \
  && grep -qx 'pycozmo==0.8.0' /app/companion/requirements.txt \
  && sed -i 's/^pycozmo==0.8.0$/pycozmo==0.9.0/' /app/companion/requirements.txt \
  && python3 -m venv /venv \
- && pip install --no-cache-dir -r /app/companion/requirements.txt
+ && pip install --no-cache-dir -r /app/companion/requirements.txt opencv-python-headless==5.1.0.95
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 
