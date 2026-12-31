@@ -30,7 +30,7 @@ RUN curl -fsSL "https://registry.npmjs.org/three/-/three-${THREE}.tgz" -o /tmp/t
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py phrases.py veille.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py phrases.py details.py humeurs.py veille.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 

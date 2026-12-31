@@ -25,6 +25,7 @@
 <main>
   <section id="jouer">
     <a class="atelier" href="atelier.html"><i>🧱</i><span><b>L'Atelier</b>Invente tes propres numéros</span><i>›</i></a>
+    <a class="atelier repos" href="#veille" id="vers-veille"><i>💤</i><span><b>L'écran de veille</b>Ce qu'il montre quand il se repose</span><i>›</i></a>
     <div id="themes" class="themes" role="group" aria-label="Choisir un thème"></div>
     <div id="spectacles" class="icones"></div>
   </section>
@@ -32,6 +33,9 @@
   <section id="parler" hidden>
     <form id="dire"><label for="texte">🔊 Il le dit</label><div><input id="texte" maxlength="400" placeholder="Bonjour, je suis Cozmo"><button>Dire</button></div></form>
     <form id="ecrire"><label for="mots">✏️ Il l'écrit sur son écran</label><div><input id="mots" maxlength="200" placeholder="Coucou !"><button>Écrire</button></div></form>
+    <h2>👄 Sa bouche</h2>
+    <p class="note">Un vrai Cozmo n'a que des yeux. Ici, tu peux lui en dessiner une : elle suit sa voix et son humeur.</p>
+    <ul id="bouche" class="vignettes"></ul>
   </section>
   <section id="phrases" hidden>
     <button type="button" id="nouvelle" class="large">＋ Nouvelle phrase</button>
@@ -49,8 +53,51 @@
     <p class="note">Dis d'abord le mot de réveil de l'Echo. « Robot » marche aussi à la place de « Cozmo ». ▶ essaie la phrase sans parler.</p>
     <ul id="liste-phrases" class="cartes"></ul>
     <h2>Il réagit tout seul</h2>
-    <p class="note">Les automatisations de Home Assistant qui font déjà bouger ou parler Cozmo.</p>
+    <p class="note">Les automatisations de Home Assistant qui font bouger ou parler Cozmo. Un interrupteur ne coupe que Cozmo : le reste de la maison continue.</p>
     <ul id="liste-reactions" class="cartes"></ul>
+  </section>
+  <section id="veille" hidden>
+    <button type="button" id="quitter-veille" class="lien">‹ Retour</button>
+    <h2 class="ligne"><span>💤 L'écran de veille</span><span data-inter="active"></span></h2>
+    <div id="reglages-veille">
+      <div class="ecran grand"><canvas id="apercu" width="512" height="256" role="img" aria-label="Aperçu de l'écran de veille"></canvas></div>
+      <p id="page-apercu" class="note"></p>
+      <button type="button" id="montrer" class="large bleu">👀 Montrer sur Cozmo</button>
+      <p class="titre">Ce qu'il affiche</p>
+      <ul class="cartes" id="pages-veille"></ul>
+      <p class="titre">Il commence après <output id="dit-minutes"></output></p>
+      <input type="range" id="minutes" min="1" max="60" aria-label="Minutes avant la veille">
+      <p class="titre">Hauteur de sa tête : <output id="dit-tete"></output></p>
+      <input type="range" id="tete" min="-10" max="40" step="2" aria-label="Hauteur de sa tête">
+      <h2 class="ligne"><span>🙄 Il s'ennuie</span><span data-inter="ennui"></span></h2>
+      <p class="note">De temps en temps, il s'anime tout seul, sans quitter son socle.</p>
+      <div id="reglages-ennui">
+        <div id="rythme" class="trio" role="group" aria-label="À quel rythme ?"></div>
+        <p class="titre ligne"><span>Ses humeurs : <span id="nombre-humeurs"></span></span><button type="button" id="toutes" class="lien">Tout cocher</button></p>
+        <p class="note">Coche celles que tu veux. À chaque fois, il en prend une au hasard.</p>
+        <ul id="humeurs" class="vignettes"></ul>
+        <h2 class="ligne"><span>💬 Il parle en même temps</span><span data-inter="parle"></span></h2>
+        <div id="reglages-parole">
+          <div id="parole" class="trio duo" role="group" aria-label="Combien de fois ?"></div>
+          <form id="ma-parole"><label for="mienne">✏️ Ajouter une phrase</label><div><input id="mienne" maxlength="120" placeholder="Quand est-ce qu'on mange ?"><button>Ajouter</button></div></form>
+          <ul id="paroles" class="cartes"></ul>
+        </div>
+      </div>
+      <h2 class="ligne"><span>🦾 Il bouge un peu</span><span data-inter="bouge"></span></h2>
+      <p class="note">De petits mouvements, pendant que l'heure ou la météo reste affichée.</p>
+      <div id="reglages-bouge">
+        <div id="rythme-gestes" class="trio" role="group" aria-label="À quel rythme ?"></div>
+        <p class="titre ligne"><span>Ses mouvements : <span id="nombre-mouvements"></span></span><button type="button" id="tous" class="lien">Tout cocher</button></p>
+        <ul id="mouvements" class="vignettes"></ul>
+      </div>
+      <p class="titre">Ce qui a le droit de bouger, humeurs comprises</p>
+      <ul class="cartes" id="moteurs"></ul>
+      <div>
+        <p class="titre">Heures calmes</p>
+        <div class="heures"><label>de <select id="nuit0"></select></label><label>à <select id="nuit1"></select></label></div>
+        <p class="note">Pendant ces heures, il s'ennuie sans bruit : il ne parle pas, et seul son écran bouge.</p>
+      </div>
+    </div>
   </section>
   <section id="conduire" hidden>
     <div class="camera"><img id="camera" alt="Ce que voit Cozmo" hidden><p id="sanscamera">Pas d'image pour l'instant</p></div>

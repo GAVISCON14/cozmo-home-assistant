@@ -6,6 +6,7 @@ const $ = (id) => document.getElementById(id);
 const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 let statut = {}, visages = {}, numeros = [], joue = null;
+const bases = await (await fetch("visages.json")).json();
 
 async function appeler(chemin, corps) {
   const r = await fetch(API + chemin, corps && { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(corps) });
@@ -23,7 +24,8 @@ function avis(texte, bouton, action) {
   p.textContent = texte; b.textContent = bouton || ""; b.hidden = !bouton;
   b.onclick = () => { $("avis").hidden = true; action(); };
   $("avis").hidden = false;
-  clearTimeout(fermeture); fermeture = setTimeout(() => { $("avis").hidden = true; }, 6000);
+  clearTimeout(fermeture); fermeture = setTimeout(() => { $("avis").hidden = true; }, texte.length < 25 && !bouton ? 1800 : 6000);
+  $("avis").classList.toggle("passe", !bouton);
 }
 const marquer = (b, classe) => { b.classList.remove("envoi", "joue", "fait", "rate"); if (classe) b.classList.add(classe); };
 
@@ -132,12 +134,25 @@ $("stop").addEventListener("click", () => commande("stop").then(() => { if (joue
 const creer = (balise, classe, texte) => {
   const e = document.createElement(balise);
   if (classe) e.className = classe;
-  if (texte) e.textContent = texte;
+  // Un guillemet ou un « ! » ne passe jamais seul à la ligne.
+  if (texte) e.textContent = texte.replace(/« /g, "«\u00a0").replace(/ ([»!?:;])/g, "\u00a0$1");
   if (balise === "button") e.type = "button";
   return e;
 };
 const SORTES = { numero: ["🧱", "Un numéro"], spectacle: ["🎬", "Un spectacle"], dire: ["💬", "Il parle"], maison: ["🏠", "Une automatisation"] };
 const DESSINS = [[/bonjour/i, "👋"], [/danse/i, "💃"], [/blague/i, "😂"], [/pile/i, "🪙"], [/météo|temps/i, "🌤️"], [/rentre/i, "🏠"], [/sors/i, "🚪"], [/nuit|dodo/i, "🌙"], [/ça va|humeur/i, "😊"]];
+const ouverts = new Set();
+// Interrupteur : montre tout de suite le nouvel état, puis attend la réponse.
+function inter(oui, nom, action) {
+  const b = creer("button", "inter"); b.setAttribute("role", "switch"); b.setAttribute("aria-label", nom); b.setAttribute("aria-checked", oui);
+  b.addEventListener("click", async () => {
+    if (b.classList.contains("envoi")) return;
+    const vers = b.getAttribute("aria-checked") !== "true";
+    b.setAttribute("aria-checked", vers); b.classList.add("envoi");
+    await action(vers); b.classList.remove("envoi");
+  });
+  return b;
+}
 let maison = null, edition = null, attente = null;
 
 function dessinDe(a) {
@@ -162,6 +177,39 @@ function carte(zone, dessin, titres, effet, detail, classe) {
   zone.append(li);
   return li;
 }
+// Le détail de ce que fait Cozmo, étape par étape.
+const GESTES = { CodeLabAmazed: "Épaté", CodeLabExcited: "Excité", CodeLabWhew: "Soulagé", Shiver: "Frissonner" };
+function etapes(liste) {
+  const ul = creer("ul", "etapes");
+  const ligne = (dessin, texte, dites = []) => {
+    const li = creer("li"), i = creer("i"), t = creer("div");
+    i.append(dessin); t.append(creer("span", "", texte)); for (const d of dites) t.append(creer("q", "", d));
+    li.append(i, t); ul.append(li);
+  };
+  for (const e of liste) {
+    const v = e.valeurs || [], n = v.length > 1, su = v[0] !== "…";
+    if (e.sorte === "visage") {
+      const z = creer("b", "tetes"); for (const x of su ? v.slice(0, 5) : []) if (bases[x]) z.append(vignette(bases, x));
+      ligne("😀", su ? n ? "Il prend un de ces visages" : `Il prend le visage « ${VISAGES[v[0]] || v[0]} »` : "Il change de visage"); if (su) ul.lastChild.lastChild.append(z);
+    } else if (e.sorte === "dire") ligne("💬", su ? (n ? "Il dit, au choix" : "Il dit") : "Il dit un texte qui change", su ? v : []);
+    else if (e.sorte === "ecrire") ligne("🔤", su ? "Il écrit sur son écran" : "Il écrit un texte qui change", su ? v : []);
+    else if (e.sorte === "lumiere") { const r = creer("b", "couleur"); r.style.background = v[0]; ligne(r, "Ses lumières changent de couleur"); }
+    else if (e.sorte === "bouge") ligne("🤖", "Il bouge " + v.map((x) => ({ tête: "la tête", bras: "le bras", roues: "les roues" })[x]).join(" et "));
+    else if (e.sorte === "spectacle") ligne(ANIMATIONS[v[0]]?.[0] || "🎬", `Spectacle « ${ANIMATIONS[v[0]]?.[1] || GESTES[v[0]] || v[0]} », quand il est par terre`);
+    else if (e.sorte === "numero") ligne("🧱", `Numéro « ${v[0]} », de l'Atelier`);
+    else if (e.sorte === "retour_socle") ligne("🏠", "Il rentre sur son socle");
+    else if (e.sorte === "sortir_socle") ligne("🚪", "Il sort de son socle");
+    else if (e.sorte === "maison") ligne("🏡", "Sans Cozmo : " + v.join(", "));
+    else ligne("⚙️", "Autre réglage de Cozmo");
+  }
+  if (!liste.length) ul.append(creer("li", "vide", "Je n'arrive pas à lire le détail. Regarde dans Home Assistant."));
+  return ul;
+}
+function deplier(cle, titre, contenu) {
+  const d = creer("details"), s = creer("summary", "", titre); d.append(s, ...contenu); d.open = ouverts.has(cle);
+  d.addEventListener("toggle", () => (d.open ? ouverts.add(cle) : ouverts.delete(cle)));
+  return d;
+}
 function dessinerPhrases() {
   const zone = $("liste-phrases"); zone.replaceChildren();
   for (const p of maison.phrases) {
@@ -180,16 +228,37 @@ function dessinerPhrases() {
       boutons.append(change, jeter);
     }
     li.append(boutons);
+    if (p.fait?.length) li.append(deplier("p" + p.phrases[0], "Ce qu'il fait", [etapes(p.fait)]));
   }
   if (!maison.phrases.length) zone.append(creer("li", "vide", "Pas encore de phrase."));
   const autour = $("liste-reactions"); autour.replaceChildren();
   for (const r of maison.reactions) {
-    const li = carte(autour, "🏠", [r.nom], r.active ? "En marche" : "Coupée dans Home Assistant", r.description, r.active ? "" : "coupee");
-    const d = creer("details"), ul = creer("ul");
-    d.append(creer("summary", "", `Il réagit à ${r.quand.length} événement${r.quand.length > 1 ? "s" : ""}`), ul);
-    for (const q of r.quand) { const l = creer("li", "", q.nom); if (q.ecrit) l.append(creer("small", "", `« ${q.ecrit} »`)); ul.append(l); }
-    d.open = r.quand.length < 4;
-    li.querySelector(".texte").append(d);
+    const dit = !r.active ? "Automatisation coupée dans Home Assistant" : r.cozmo ? "Cozmo réagit" : "Cozmo ne réagit pas, le reste continue";
+    const li = carte(autour, "🏠", [r.nom], dit, r.description, r.active && r.cozmo ? "" : "coupee");
+    const couper = (evenement) => (actif) => appeler("reactions", { id: r.id, evenement, actif }).then(() => chargerPhrases(true), (e) => { avis(enPhrase(e)); return chargerPhrases(); });
+    if (r.id) li.append(inter(r.cozmo, `Cozmo réagit à « ${r.nom} »`, couper()));
+    const ul = creer("ul", "evenements"), actifs = r.quand.filter((q) => q.actif).length, n = r.quand.length;
+    const nombre = actifs < n ? `${actifs} événement${actifs > 1 ? "s" : ""} sur ${n}` : `${n} événement${n > 1 ? "s" : ""}`;
+    // S'il fait toujours la même chose, le détail n'est écrit qu'une fois.
+    const pareil = new Set(r.quand.map((q) => JSON.stringify(q.cas))).size === 1;
+    for (const q of r.quand) {
+      const l = creer("li", q.actif ? "" : "coupee"), un = q.cas.length === 1;
+      const ecrit = un && q.cas[0].fait.find((e) => e.sorte === "ecrire")?.valeurs[0];
+      if (pareil) l.append(creer("span", "", q.nom));
+      else {
+        const d = deplier(r.id + q.nom, q.nom, q.cas.flatMap((c) => [...(un ? [] : [creer("p", "cas", c.nom)]), etapes(c.fait)]));
+        const petit = ecrit ? `« ${ecrit} »` : un ? "" : `${q.cas.length} cas`;
+        if (petit) d.firstChild.append(creer("small", "", petit));
+        l.append(d);
+      }
+      if (r.id && r.seul && n > 1) l.append(inter(q.actif, `Cozmo réagit : ${q.nom}`, couper(q.nom)));
+      ul.append(l);
+    }
+    if (!r.seul && n > 1) ul.append(creer("li", "note", "Cette automatisation fait aussi autre chose : Cozmo se coupe pour tous ses événements à la fois."));
+    const dedans = [ul];
+    if (pareil) dedans.push(...r.quand[0].cas.flatMap((c) => [creer("p", "cas", c.nom || "Ce qu'il fait"), etapes(c.fait)]));
+    const d = deplier(r.id || r.nom, n > 1 ? nombre : "Ce qu'il fait", dedans);
+    li.append(d);
   }
   if (!maison.reactions.length) autour.append(creer("li", "vide", "Aucune pour l'instant."));
 }
@@ -278,17 +347,194 @@ $("creation").addEventListener("submit", async (e) => {
   marquer(b); b.disabled = false;
 });
 
+// --- Réglages de la veille ---
+
+const PAGES = { heure: ["🕐", "L'heure"], date: ["📅", "La date"], meteo: ["🌤️", "La météo"], temperature: ["🌡️", "Une température"], yeux: ["👀", "Ses yeux entre deux"] };
+let veille = null, tourVeille = 0, frappe = null;
+
+const cocher = (liste, x) => (liste.includes(x) ? liste.filter((y) => y !== x) : [...liste, x]);
+// Une grille de petits films à cocher : ses humeurs, ou ses mouvements.
+function grilleVeille(id, un, debut) {
+  const zone = $(id), choisis = veille.reglages[id];
+  if (!zone.children.length) {
+    for (const h of veille[id]) {
+      const li = creer("li"), b = creer("button", "choix"), im = creer("img"), va = creer("button", "va", "▶ Essayer");
+      im.src = `humeurs/${debut}${h.id}.gif`; im.alt = ""; im.loading = "lazy"; im.width = 256; im.height = debut ? 176 : 128;
+      b.append(im, creer("span", "", h.nom)); b.dataset.id = h.id;
+      b.addEventListener("click", () => reglerVeille({ [id]: cocher(veille.reglages[id], h.id) }));
+      va.setAttribute("aria-label", `Essayer « ${h.nom} » sur Cozmo`);
+      va.addEventListener("click", () => appuyer(va, () => appeler("veille/essayer", { [un]: h.id })));
+      li.append(b, va); zone.append(li);
+    }
+  }
+  for (const b of zone.querySelectorAll(".choix")) b.setAttribute("aria-pressed", choisis.includes(b.dataset.id));
+}
+function dessinerHumeurs() {
+  const r = veille.reglages;
+  grilleVeille("humeurs", "humeur", "");
+  grilleVeille("mouvements", "mouvement", "m_");
+  $("reglages-bouge").hidden = !r.bouge;
+  for (const b of $("rythme-gestes").children) b.setAttribute("aria-pressed", b.dataset.r === r.rythme_gestes);
+  $("nombre-mouvements").textContent = `${r.mouvements.length} sur ${veille.mouvements.length}`;
+  $("tous").hidden = r.mouvements.length === veille.mouvements.length;
+  $("moteurs").replaceChildren();
+  for (const [id, dessin, nom] of [["tete", "🤖", "Sa tête"], ["bras", "💪", "Son bras"]]) {
+    const li = creer("li"), t = creer("div", "texte"); t.append(creer("b", "", nom));
+    li.append(creer("i", "", dessin), t, inter(r.moteurs.includes(id), nom, () => reglerVeille({ moteurs: cocher(r.moteurs, id) }))); $("moteurs").append(li);
+  }
+  $("nombre-humeurs").textContent = `${r.humeurs.length} sur ${veille.humeurs.length}`;
+  $("toutes").hidden = r.humeurs.length === veille.humeurs.length;
+
+  $("reglages-parole").hidden = !r.parle;
+  for (const b of $("parole").children) b.setAttribute("aria-pressed", b.dataset.p === r.parole);
+  const dites = $("paroles"); dites.replaceChildren();
+  const ligne = (zone, texte, mienne) => {
+    const li = creer("li"), oui = !r.muettes.includes(texte);
+    li.append(creer("span", oui ? "" : "pale", texte));
+    if (mienne) {
+      const x = creer("button", "jeter", "🗑️"); x.setAttribute("aria-label", `Supprimer « ${texte} »`);
+      x.addEventListener("click", () => reglerVeille({ miennes: r.miennes.filter((y) => y !== texte) })); li.append(x);
+    }
+    li.append(inter(oui, `Dire « ${texte} »`, () => reglerVeille({ muettes: cocher(r.muettes, texte) }))); zone.append(li);
+  };
+  const groupe = (dites, titre, textes, mienne) => {
+    const li = creer("li"), ul = creer("ul"); li.append(creer("b", "", titre), ul); dites.append(li);
+    for (const t of textes) ligne(ul, t, mienne);
+  };
+  if (r.miennes.length) groupe(dites, "Mes phrases, pour toutes ses humeurs", r.miennes, true);
+  // Seulement les phrases des humeurs cochées.
+  const choisies = veille.humeurs.filter((h) => r.humeurs.includes(h.id)), toutes = choisies.flatMap((h) => h.phrases);
+  const li = creer("li"), ul = creer("ul", "cartes");
+  for (const h of choisies) groupe(ul, h.nom, h.phrases);
+  li.append(deplier("paroles", `Ses phrases à lui : ${toutes.filter((t) => !r.muettes.includes(t)).length} sur ${toutes.length}`, [ul])); dites.append(li);
+}
+async function reglerVeille(champs) {
+  try {
+    Object.assign(veille, await appeler("veille", champs));
+    avis("C'est enregistré.");
+  } catch (e) { avis(enPhrase(e)); }
+  dessinerVeille();
+}
+function dessinerApercu() {
+  if (!veille || $("veille").hidden) return;
+  const pages = veille.reglages.pages.filter((p) => p === "yeux" || veille.apercu[p]), page = pages[tourVeille % (pages.length || 1)] || "yeux";
+  const x = $("apercu").getContext("2d"), im = page === "yeux" ? visages.neutral : decoder(veille.apercu[page]);
+  x.fillStyle = "#050a10"; x.fillRect(0, 0, 512, 256); x.imageSmoothingEnabled = false;
+  if (im) x.drawImage(im, 0, 0, 512, 256);
+  x.fillStyle = "rgba(5,10,16,.55)"; for (let y = 4; y < 256; y += 8) x.fillRect(0, y, 512, 4);
+  $("page-apercu").textContent = PAGES[page].join(" ");
+}
+setInterval(() => { tourVeille++; dessinerApercu(); }, 2500);
+const choixEntite = (cle) => {
+  const s = creer("select"); s.setAttribute("aria-label", PAGES[cle][1]);
+  const actuel = veille.reglages[cle], liste = veille.choix[cle];
+  s.append(new Option("Choisir…", ""));
+  for (const e of liste) s.append(new Option(e.nom, e.id));
+  if (actuel && !liste.some((e) => e.id === actuel)) s.append(new Option(actuel, actuel));
+  s.value = actuel;
+  s.addEventListener("change", () => reglerVeille({ [cle]: s.value }));
+  return s;
+};
+function dessinerVeille() {
+  const r = veille.reglages;
+  document.querySelectorAll("[data-inter]").forEach((z) => {
+    const cle = z.dataset.inter;
+    z.replaceChildren(inter(r[cle], cle === "active" ? "Écran de veille" : cle === "parle" ? "Il parle quand il s'ennuie" : cle === "bouge" ? "Il bouge un peu" : "Il s'ennuie", (v) => reglerVeille({ [cle]: v })));
+  });
+  $("reglages-veille").hidden = !r.active; $("reglages-ennui").hidden = !r.ennui;
+  $("pages-veille").replaceChildren();
+  for (const [id, [dessin, nom]] of Object.entries(PAGES)) {
+    const oui = r.pages.includes(id), li = creer("li"), t = creer("div", "texte");
+    t.append(creer("b", "", nom));
+    if (oui && (id === "meteo" || id === "temperature")) {
+      t.append(choixEntite(id));
+      if (!r[id]) t.append(creer("small", "", "Choisis d'où vient la mesure."));
+      else if (!veille.apercu[id]) t.append(creer("small", "", "Pas de mesure pour l'instant : cet écran est sauté."));
+    }
+    if (oui && id === "temperature") {
+      const c = creer("input"); c.maxLength = 14; c.value = r.piece; c.placeholder = "Nom de la pièce"; c.setAttribute("aria-label", "Nom de la pièce");
+      c.addEventListener("change", () => reglerVeille({ piece: c.value })); t.append(c);
+    }
+    li.append(creer("i", "", dessin), t, inter(oui, nom, (v) => reglerVeille({ pages: v ? [...r.pages, id] : r.pages.filter((p) => p !== id) })));
+    $("pages-veille").append(li);
+  }
+  $("minutes").value = r.minutes; $("tete").value = r.tete; direVeille();
+  for (const b of $("rythme").children) b.setAttribute("aria-pressed", b.dataset.r === r.rythme);
+  dessinerHumeurs();
+  $("nuit0").value = r.nuit[0]; $("nuit1").value = r.nuit[1];
+  dessinerApercu();
+}
+function direVeille() {
+  const m = Number($("minutes").value), t = Number($("tete").value);
+  $("dit-minutes").textContent = `${m} minute${m > 1 ? "s" : ""}`;
+  $("dit-tete").textContent = t < 4 ? "basse" : t < 14 ? "droite" : t < 26 ? "un peu relevée" : "haute";
+}
+for (const id of ["minutes", "tete"]) {
+  $(id).addEventListener("input", direVeille);
+  $(id).addEventListener("change", () => { clearTimeout(frappe); frappe = setTimeout(() => reglerVeille({ [id]: Number($(id).value) }), 300); });
+}
+for (const [id, nom] of [["souvent", "Souvent"], ["normal", "Parfois"], ["rare", "Rarement"]]) {
+  const b = creer("button", "", nom); b.dataset.r = id; b.addEventListener("click", () => reglerVeille({ rythme: id })); $("rythme").append(b);
+}
+for (const [id, nom] of [["parfois", "De temps en temps"], ["toujours", "À chaque fois"]]) {
+  const b = creer("button", "", nom); b.dataset.p = id; b.addEventListener("click", () => reglerVeille({ parole: id })); $("parole").append(b);
+}
+for (const [id, nom] of [["souvent", "Souvent"], ["normal", "Parfois"], ["rare", "Rarement"]]) {
+  const b = creer("button", "", nom); b.dataset.r = id; b.addEventListener("click", () => reglerVeille({ rythme_gestes: id })); $("rythme-gestes").append(b);
+}
+$("tous").addEventListener("click", () => reglerVeille({ mouvements: veille.mouvements.map((x) => x.id) }));
+$("toutes").addEventListener("click", () => {
+  reglerVeille({ humeurs: veille.humeurs.map((x) => x.id) });
+});
+$("ma-parole").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const t = $("mienne").value.trim(); if (!t) return;
+  await reglerVeille({ miennes: [...veille.reglages.miennes, t] });
+  if (veille.reglages.miennes.includes(t.replace(/\s+/g, " "))) $("mienne").value = "";
+});
+for (const id of ["nuit0", "nuit1"]) {
+  for (let h = 0; h < 24; h++) $(id).append(new Option(`${h} h`, h));
+  $(id).addEventListener("change", () => reglerVeille({ nuit: [Number($("nuit0").value), Number($("nuit1").value)] }));
+}
+$("montrer").addEventListener("click", (e) => appuyer(e.currentTarget, () => appeler("veille/essayer", {})));
+async function chargerVeille() {
+  try { veille = await appeler("veille"); dessinerVeille(); } catch (e) { avis(enPhrase(e)); }
+}
+// Sa bouche : trois choix, un seul à la fois.
+function dessinerBouche() {
+  if (!$("bouche").children.length) {
+    for (const [id, nom] of [["parle", "Quand il parle"], ["toujours", "Tout le temps"], ["jamais", "Jamais"]]) {
+      const li = creer("li"), b = creer("button", "choix"), im = creer("img");
+      im.src = `humeurs/bouche_${id}.gif`; im.alt = ""; im.width = 256; im.height = 128; b.dataset.bouche = id; b.append(im, creer("span", "", nom));
+      b.addEventListener("click", async () => {
+        try { veille = await appeler("veille", { bouche: id }); avis("C'est enregistré."); } catch (e) { avis(enPhrase(e)); }
+        dessinerBouche();
+      });
+      li.append(b); $("bouche").append(li);
+    }
+  }
+  for (const b of $("bouche").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.bouche === veille?.reglages.bouche);
+}
+async function chargerBouche() {
+  try { veille = await appeler("veille"); } catch (e) { avis(enPhrase(e)); }
+  dessinerBouche();
+}
+$("vers-veille").addEventListener("click", (e) => { e.preventDefault(); vue("veille"); });
+$("quitter-veille").addEventListener("click", () => vue("jouer"));
+
 // --- Onglets ---
 
-const VUES = ["jouer", "visages", "parler", "phrases", "conduire"];
+const VUES = ["jouer", "visages", "parler", "phrases", "veille", "conduire"];
 function vue(nom) {
   for (const v of VUES) $(v).hidden = v !== nom;
-  for (const b of $("onglets").children) b.setAttribute("aria-pressed", b.dataset.vue === nom);
+  for (const b of $("onglets").children) b.setAttribute("aria-pressed", b.dataset.vue === (nom === "veille" ? "jouer" : nom));
   scrollTo(0, 0);
   if (nom === "phrases") chargerPhrases();
+  if (nom === "veille") chargerVeille();
+  if (nom === "parler") chargerBouche();
 }
 for (const b of $("onglets").children) b.addEventListener("click", () => vue(b.dataset.vue));
-vue(location.hash === "#phrases" ? "phrases" : "jouer");
+vue(["#phrases", "#veille"].includes(location.hash) ? location.hash.slice(1) : "jouer");
 
 // --- État ---
 
@@ -318,7 +564,6 @@ $("camera").addEventListener("load", () => { $("camera").hidden = false; $("sans
 $("camera").addEventListener("error", () => { $("camera").hidden = true; $("sanscamera").hidden = false; });
 setInterval(() => { if (!$("conduire").hidden) $("camera").src = API + "camera.jpg?t=" + Date.now(); }, 1000);
 
-const bases = await (await fetch("visages.json")).json();
 visages = Object.fromEntries(Object.entries(bases).map(([n, b]) => [n, decoder(b)]));
 for (const [nom, titre] of Object.entries(VISAGES)) {
   icone($("grille-visages"), vignette(bases, nom), titre, (b) => appuyer(b, async () => { await commande("face", { expression: nom }); statut.face = nom; choisirVisage(nom); })).dataset.nom = nom;
