@@ -30,6 +30,7 @@ LECTURE_S, PERIME_S = 300.0, 3600.0
 ENNUI_S = (150.0, 480.0)      # temps entre deux scènes
 NUIT = (20, 8)                # la nuit, les scènes se jouent sans bruit : yeux et texte seulement
 BRAS_BAS = 32.0
+TETE, TETE_BASSE = 18.0, 12.0   # tête relevée, pour que l'écran se lise ; plus bas, il la relève
 API = "http://supervisor/core/api/states/"
 LARGEUR, HAUTEUR = 128, 64
 
@@ -130,7 +131,7 @@ class Veille:
         self._hasard = random.Random()
         self.scene = None
         self._derniere = None
-        if self.active and self._bouge:
+        if self.active:
             threading.Thread(target=self._s_ennuyer, name="cozmo-ennui", daemon=True).start()
         if self.active and any(self._entites.values()) and os.environ.get("SUPERVISOR_TOKEN"):
             threading.Thread(target=self._lire_souvent, name="cozmo-veille", daemon=True).start()
@@ -209,10 +210,16 @@ class Veille:
     # Scènes d'ennui
 
     def _s_ennuyer(self) -> None:
-        prochaine = None
+        prochaine, relevee = None, -math.inf
         while True:
             time.sleep(2)
             t = self._horloge()
+            angle = getattr(self.session._cli, "head_angle", None)
+            if self.au_repos(t) and not self.scene and angle is not None and angle.degrees < TETE_BASSE and t - relevee > 60:
+                relevee = t
+                self.session.submit("head", angle=TETE, quiet=True)
+            if not self._bouge:
+                continue
             if not self.au_repos(t):
                 prochaine = None
             elif prochaine is None:
@@ -244,8 +251,6 @@ class Veille:
         nom = scene or self._hasard.choice([n for n in SCENES if n != self._derniere])
         heure = time.localtime(self._horloge()).tm_hour
         muet = heure >= NUIT[0] or heure < NUIT[1]
-        angle = getattr(cli, "head_angle", None)
-        tete = angle.degrees if angle is not None else 5.0
         self.scene = self._derniere = nom
         bouge = False
         log.info("Il s'ennuie : %s%s", nom, " (sans bruit)" if muet else "")
@@ -271,7 +276,7 @@ class Veille:
                 s._do_face("neutral")
                 if bouge and int(cli.robot_status or 0) & SUR_SOCLE:
                     s._do_lift(BRAS_BAS)
-                    s._do_head(tete)
+                    s._do_head(TETE)
 
     def _contenu(self, page, t):
         ici = time.localtime(t)

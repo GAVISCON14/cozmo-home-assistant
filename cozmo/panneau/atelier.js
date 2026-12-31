@@ -1,5 +1,6 @@
 // Chemins relatifs : le panneau est servi derrière l'adresse interne de Home Assistant.
-import { Scene, vignette } from "./cozmo3d.js";
+import { ANIMATIONS, SPECTACLES, VISAGES, vignette } from "./catalogue.js";
+import { Scene } from "./cozmo3d.js";
 
 const API = "../v1/";
 const $ = (id) => document.getElementById(id);
@@ -11,23 +12,6 @@ const creer = (balise, classe, texte) => {
   return e;
 };
 
-const VISAGES = { neutral: "Normal", happiness: "Content", excitement: "Excité", amazement: "Émerveillé", surprise: "Surpris",
-  pleading: "Suppliant", vulnerability: "Fragile", confusion: "Perdu", skepticism: "Sceptique", suspicion: "Méfiant",
-  annoyance: "Agacé", anger: "Fâché", fury: "Furieux", disgust: "Dégoûté", rejection: "Vexé", sadness: "Triste",
-  disappointment: "Déçu", despair: "Désespéré", guilt: "Coupable", embarrassment: "Gêné", fear: "Peur", horror: "Horrifié",
-  boredom: "Ennui", tiredness: "Fatigué", asleep: "Endormi" };
-const SPECTACLES = {
-  "Pour s'amuser": { dance: ["💃", "Danser"], fete: ["🥳", "La fête"], orchestre: ["🎻", "Chef d'orchestre"], celebrate: ["🏆", "Victoire"],
-    youhou: ["🎢", "Youhou"], pounce: ["🐾", "Bondir"], pompier: ["🚒", "Pompier"], bavard: ["🗣️", "Bavarder"] },
-  "Il imite un animal": { chat: ["🐱", "Chat"], chien: ["🐶", "Chien"], canard: ["🦆", "Canard"], poule: ["🐔", "Poule"], coq: ["🐓", "Coq"],
-    vache: ["🐮", "Vache"], mouton: ["🐑", "Mouton"], grenouille: ["🐸", "Grenouille"], elephant: ["🐘", "Éléphant"], tigre: ["🐯", "Tigre"], serpent: ["🐍", "Serpent"] },
-  "Il fait peur": { vampire: ["🧛", "Vampire"], zombie: ["🧟", "Zombie"], goule: ["👹", "Monstre"] },
-  "Ses humeurs": { hello: ["👋", "Bonjour"], happy: ["😄", "Content"], curious: ["🔍", "Curieux"], oui: ["👍", "Oui"], non: ["👎", "Non"], sais_pas: ["🤷", "Sais pas"],
-    reflechir: ["🤔", "Réfléchir"], etonne: ["😲", "Étonné"], peur: ["😱", "Avoir peur"], beurk: ["🤢", "Beurk"], enerve: ["😡", "Énervé"], perdu: ["😭", "Perdu"],
-    bored: ["🥱", "S'ennuyer"], blink: ["😉", "Cligner"], eternuer: ["🤧", "Éternuer"], hoquet: ["🫨", "Hoquet"], tournis: ["😵", "Tournis"],
-    sleep: ["😴", "S'endormir"], wake: ["⏰", "Se réveiller"] },
-};
-const ANIMATIONS = Object.assign({}, ...Object.values(SPECTACLES));
 const COULEURS = { "#ff1744": "Rouge", "#ff6d00": "Orange", "#ffd600": "Jaune", "#00c853": "Vert", "#00e5ff": "Turquoise",
   "#2962ff": "Bleu", "#d500f9": "Violet", "#ff4081": "Rose", "#ffffff": "Blanc" };
 const EFFETS = { fixe: ["💡", "Allumées"], clignote: ["✨", "Clignotent"], respire: ["🌊", "Respirent"], eteint: ["🌑", "Éteintes"] };

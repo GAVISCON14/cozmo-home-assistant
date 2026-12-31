@@ -1,5 +1,6 @@
 // Un Cozmo virtuel : il joue les mêmes briques que le vrai, à peu près aux mêmes vitesses.
 import * as THREE from "./three.module.min.js";
+import { decoder } from "./catalogue.js";
 
 const VITESSES = { lente: 4, normale: 8, rapide: 14 };           // cm par seconde
 const TETES = { bas: -20, droit: 5, haut: 40 };
@@ -31,22 +32,10 @@ class Ecran {
     this.ctx = this.toile.getContext("2d");
     this.texture = new THREE.CanvasTexture(this.toile);
     this.texture.colorSpace = THREE.SRGBColorSpace;
-    this.images = Object.fromEntries(Object.entries(visages).map(([n, b]) => [n, Ecran.decoder(b)]));
+    this.images = Object.fromEntries(Object.entries(visages).map(([n, b]) => [n, decoder(b)]));
     this.nom = "neutral"; this.suivant = null; this.change = -9;
     this.regard = [0, 0]; this.vise = [0, 0]; this.regardA = 1; this.cligneA = 2; this.cligne = -9;
     this.texte = null; this.parle = false;
-  }
-  static decoder(base) {
-    const o = Uint8Array.from(atob(base), (c) => c.charCodeAt(0));
-    const t = Object.assign(document.createElement("canvas"), { width: 128, height: 64 }), x = t.getContext("2d");
-    x.fillStyle = "#7fe6ff";
-    let haut = 64, bas = 0;
-    for (let i = 0; i < 8192; i++) if (o[i >> 3] & (128 >> (i & 7))) {
-      const y = i >> 7; haut = Math.min(haut, y); bas = Math.max(bas, y);
-      x.fillRect(i & 127, y, 1, 1);
-    }
-    t.milieu = (haut + bas) / 2;
-    return t;
   }
   visage(nom, t) { if (this.images[nom] && nom !== this.nom) { this.suivant = nom; this.change = t; } }
   ecrire(texte, t) {
@@ -421,12 +410,4 @@ export class Scene {
       return false;
     } finally { if (jeton === this.jeton) montrer([]); }
   }
-}
-
-// Petite image d'un visage, pour les boutons.
-export function vignette(visages, nom) {
-  const im = Ecran.decoder(visages[nom]), t = Object.assign(document.createElement("canvas"), { width: 128, height: 64 }), x = t.getContext("2d");
-  x.fillStyle = "#050a10"; x.fillRect(0, 0, 128, 64); x.drawImage(im, 0, 0);
-  t.setAttribute("aria-hidden", "true");
-  return t;
 }

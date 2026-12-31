@@ -2,44 +2,54 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Cozmo</title>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Cozmo</h1><p id="etat" role="status">Connexion…</p></header>
+<header>
+  <div class="ecran"><canvas id="yeux" width="512" height="256" role="img" aria-label="Visage de Cozmo"></canvas></div>
+  <div class="infos">
+    <h1>Cozmo</h1>
+    <p id="etat" role="status">Connexion…</p>
+    <button type="button" id="stop">■ Stop</button>
+  </div>
+</header>
+<nav id="onglets" aria-label="Que veux-tu faire ?">
+  <button type="button" data-vue="jouer"><i>🎬</i>Jouer</button>
+  <button type="button" data-vue="visages"><i>😀</i>Visages</button>
+  <button type="button" data-vue="parler"><i>💬</i>Parler</button>
+  <button type="button" data-vue="conduire"><i>🕹️</i>Conduire</button>
+</nav>
 <main>
-  <section>
-    <h2>Atelier</h2>
-    <p class="note">Crée tes humeurs et tes numéros, brique par brique.</p>
-    <a class="bouton" href="atelier.html">Ouvrir l'Atelier</a>
+  <section id="jouer">
+    <a class="atelier" href="atelier.html"><i>🧱</i><span><b>L'Atelier</b>Invente tes propres numéros</span><i>›</i></a>
+    <div id="themes" class="themes" role="group" aria-label="Choisir un thème"></div>
+    <div id="spectacles" class="icones"></div>
   </section>
-  <section>
-    <h2>Le faire parler</h2>
-    <form id="parler"><input id="texte" maxlength="400" aria-label="Texte à dire" placeholder="Bonjour, je suis Cozmo"><button>Dire</button></form>
+  <section id="visages" hidden><div id="grille-visages" class="icones visages"></div></section>
+  <section id="parler" hidden>
+    <form id="dire"><label for="texte">🔊 Il le dit</label><div><input id="texte" maxlength="400" placeholder="Bonjour, je suis Cozmo"><button>Dire</button></div></form>
+    <form id="ecrire"><label for="mots">✏️ Il l'écrit sur son écran</label><div><input id="mots" maxlength="200" placeholder="Coucou !"><button>Écrire</button></div></form>
   </section>
-  <section>
-    <h2>Écrire sur son écran</h2>
-    <form id="ecrire"><input id="mots" maxlength="200" aria-label="Texte à afficher" placeholder="Coucou !"><button>Afficher</button></form>
-  </section>
-  <section><h2>Visages</h2><div class="grille" id="visages"></div></section>
-  <section><h2>Animations</h2><p class="note">Elles ne se jouent pas quand il est sur son socle.</p><div class="grille" id="animations"></div></section>
-  <section>
-    <h2>Conduire</h2>
-    <div class="grille">
-      <button data-roues="80,80">Avancer</button><button data-roues="-80,-80">Reculer</button>
-      <button data-roues="-60,60">Gauche</button><button data-roues="60,-60">Droite</button>
-      <button data-cmd="stop" class="stop">Stop</button>
+  <section id="conduire" hidden>
+    <div class="camera"><img id="camera" alt="Ce que voit Cozmo" hidden><p id="sanscamera">Pas d'image pour l'instant</p></div>
+    <div class="croix">
+      <button type="button" data-roues="80,80" aria-label="Avancer">▲</button>
+      <button type="button" data-roues="-60,60" aria-label="Tourner à gauche">◀</button>
+      <button type="button" data-roues="60,-60" aria-label="Tourner à droite">▶</button>
+      <button type="button" data-roues="-80,-80" aria-label="Reculer">▼</button>
     </div>
+    <div class="icones">
+      <button type="button" data-cmd="sortir_socle"><i>🚪</i><span>Sortir du socle</span></button>
+      <button type="button" data-cmd="retour_socle"><i>🏠</i><span>Rentrer au socle</span></button>
+      <button type="button" data-cmd="wake"><i>⏰</i><span>Réveiller</span></button>
+      <button type="button" data-cmd="power_off"><i>🌙</i><span>Éteindre</span></button>
+    </div>
+    <p id="socle" class="note"></p>
   </section>
-  <section>
-    <h2>Socle</h2>
-    <p class="note" id="socle">Il doit partir de son socle, sans être soulevé, pour savoir y revenir.</p>
-    <div class="grille"><button data-cmd="sortir_socle">Sortir du socle</button><button data-cmd="retour_socle">Rentrer au socle</button></div>
-  </section>
-  <section><h2>Caméra</h2><img id="camera" alt="Vue de Cozmo" hidden><p class="note" id="sanscamera">Pas d'image pour l'instant.</p></section>
-  <section><h2>Repos</h2><div class="grille"><button data-cmd="wake">Réveiller</button><button data-cmd="power_off">Éteindre</button></div></section>
 </main>
-<script src="app.js"></script>
+<div id="avis" role="alert" hidden><p></p><button type="button"></button></div>
+<script type="module" src="app.js"></script>
 </body>
 </html>
