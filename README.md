@@ -2,11 +2,11 @@
 
 Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il parle français, change d'expression, écrit sur son écran, joue des numéros que l'on construit avec des briques, et rentre tout seul sur son socle.
 
-![L'Atelier : à gauche un Cozmo en 3D, à droite les briques du numéro « Petite fête »](images/atelier.png)
+![L'Atelier : à gauche un Cozmo en 3D, à droite les briques du numéro « Disco »](images/atelier.png)
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales et retour au socle. L'Atelier, les yeux animés et le texte (version 0.5.0) n'ont encore été essayés que sur un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle et première version de l'Atelier. Les nouveautés de la version 0.6.0 (actions en parallèle, nouveaux spectacles et numéros tout prêts) n'ont encore été essayées que sur un robot simulé.
 
 ## Le panneau
 
@@ -18,8 +18,10 @@ L'Atelier s'ouvre depuis le panneau. On y crée des humeurs, des danses ou des b
 
 1. Touchez une brique en bas : visage, parler, écrire, lumières, tête, bras, rouler, spectacle, attendre, sortir du socle, rentrer au socle.
 2. Réglez-la : le Cozmo en 3D montre tout de suite ce qu'elle fait.
-3. Entre deux briques, touchez « puis » pour qu'elles se jouent en même temps.
+3. Touchez **+ en même temps** pour ajouter une action à la même étape : il danse, agite les bras et parle à la fois. Dans une étape, deux briques de la même famille se suivent.
 4. **Regarder** joue le numéro à l'écran, **En vrai** le fait jouer par Cozmo, **Garder** l'enregistre.
+
+Pas d'inspiration ? L'onglet **Idées toutes prêtes** propose 14 numéros, comme « Disco » ou « Bonne année ». Ils se jouent tels quels, et peuvent servir de point de départ.
 
 Le Cozmo en 3D donne une bonne idée du résultat, mais les distances, les vitesses et surtout les animations d'origine sont approximatives. Les numéros restent sur la machine de Home Assistant.
 

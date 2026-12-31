@@ -1,7 +1,9 @@
 """Numéros de Cozmo : des briques empilées dans l'Atelier, rejouées dans l'ordre.
 
-Un numéro est une liste de briques. Une brique attend la fin de la précédente, sauf si celle-ci
-est marquée « ensemble » : elles partent alors en même temps.
+Un numéro est une suite d'étapes. Une brique marquée « ensemble » est dans la même étape que la
+suivante. Dans une étape, tout part en même temps, mais les briques d'une même famille se suivent :
+trois « rouler » se jouent l'une après l'autre pendant que les bras bougent.
+Un mouvement « en boucle » dure aussi longtemps que le reste de l'étape.
 Comme pour le retour au socle, il s'arrête s'il est soulevé ou s'il voit un vide devant lui.
 """
 from __future__ import annotations
@@ -26,10 +28,25 @@ VITESSES = {"lente": 40.0, "normale": 80.0, "rapide": 140.0}
 TETES = {"bas": -20.0, "droit": 5.0, "haut": 40.0}
 BRAS = {"bas": 32.0, "milieu": 60.0, "haut": 92.0}
 LUMIERES = ("fixe", "clignote", "respire", "eteint")
-ANIMATIONS = tuple(a.id for a in ANIM_COMMANDS)
-ROUES = ("avancer", "reculer", "gauche", "droite")
-AVEC_SON = ("parler", "animation")
-SOCLE = ("sortir_socle", "retour_socle")
+# Animations d'origine de Cozmo, en plus de celles du compagnon.
+SPECTACLES = {
+    "chat": "CodeLabCat", "chien": "CodeLabDog", "canard": "CodeLabDuck", "poule": "CodeLabChicken",
+    "coq": "CodeLabRooster", "vache": "CodeLabCow", "mouton": "CodeLabSheep", "grenouille": "CodeLabFrog",
+    "elephant": "CodeLabElephant", "tigre": "CodeLabTiger", "serpent": "CodeLabRattleSnake",
+    "pompier": "CodeLabFireTruck", "vampire": "CodeLabVampire", "zombie": "CodeLabZombie", "goule": "CodeLabGhoul",
+    "fete": "CodeLabPartyTime", "orchestre": "CodeLabConducting", "youhou": "CodeLabWhee1", "bavard": "CodeLabChatty",
+    "oui": "CodeLabYes", "non": "CodeLabNo", "sais_pas": "CodeLabIDK", "reflechir": "CodeLabThinking",
+    "etonne": "CodeLabSurprise", "peur": "CodeLabScaredCozmo", "beurk": "CodeLabYuck", "enerve": "CodeLabFrustrated",
+    "perdu": "CodeLabLose", "eternuer": "CodeLabSneeze", "hoquet": "CodeLabHiccup", "tournis": "CodeLabDizzy",
+}
+ANIMATIONS = tuple(a.id for a in ANIM_COMMANDS) + tuple(SPECTACLES)
+ROUES = ("avancer", "reculer", "gauche", "droite", "danse")
+SEULES = {"animation": "un spectacle bouge déjà tout Cozmo", "sortir_socle": "sortir du socle se fait seul",
+          "retour_socle": "rentrer au socle se fait seul"}
+REMUE = {"tete": (0.0, 35.0), "bras": (40.0, 85.0)}  # les deux bouts d'un mouvement en boucle
+REMUE_S, DANSE_DEG = 0.45, 22.0
+BOUCLE_S = 2.0  # durée la plus courte d'une boucle
+CHANGE_S = 1.2  # visage ou lumière suivis d'un autre dans la même étape
 PAS_S = 0.04
 SILENCE_MAX_S = 1.0
 
@@ -76,11 +93,11 @@ SORTES = {
     "parler": lambda b: {"texte": _texte(b, 400)},
     "ecrire": lambda b: {"texte": _texte(b, 200), "secondes": _nombre(b, "secondes", 1, 60, 3)},
     "lumieres": lambda b: {"mode": _choix(b, "mode", LUMIERES, "fixe"), "couleur": _couleur(b)},
-    "tete": lambda b: {"position": _choix(b, "position", TETES, "droit")},
-    "bras": lambda b: {"position": _choix(b, "position", BRAS, "haut")},
+    "tete": lambda b: {"position": _choix(b, "position", (*TETES, "remue"), "droit")},
+    "bras": lambda b: {"position": _choix(b, "position", (*BRAS, "remue"), "haut")},
     "roues": lambda b: (lambda sens: {
         "sens": sens,
-        "valeur": _nombre(b, "valeur", 1, 50, 10) if sens in ROUES[:2] else _nombre(b, "valeur", 5, 720, 90),
+        "valeur": _nombre(b, "valeur", 1, 50, 10) if sens in ROUES[:2] else _nombre(b, "valeur", 5, 720, 90) if sens != "danse" else 0,
         "vitesse": _choix(b, "vitesse", VITESSES, "normale"),
     })(_choix(b, "sens", ROUES, "avancer")),
     "animation": lambda b: {"animation": _choix(b, "animation", ANIMATIONS, "happy")},
@@ -107,16 +124,9 @@ def verifier(numero) -> dict:
         except ValueError as e:
             raise ValueError(f"Brique {i} : {e}") from None
     for groupe in groupes(propres):
-        sortes = [b["sorte"] for b in groupe]
-        if len(sortes) > 1 and set(sortes) & set(SOCLE):
-            raise ValueError("sortir du socle et y rentrer se font seuls, pas en même temps qu'une autre brique")
-        if sum(s in AVEC_SON for s in sortes) > 1:
-            raise ValueError("il ne peut pas faire deux sons en même temps (voix ou animation)")
-        if "animation" in sortes and len(sortes) > 1:
-            raise ValueError("une animation bouge déjà tout Cozmo : elle se joue seule")
-        for s in set(sortes):
-            if sortes.count(s) > 1:
-                raise ValueError("deux briques pareilles ne peuvent pas se jouer en même temps")
+        for b in groupe:
+            if len(groupe) > 1 and b["sorte"] in SEULES:
+                raise ValueError(f"{SEULES[b['sorte']]} : mets cette brique dans une étape à part")
     fois = int(_nombre(numero, "fois", 1, FOIS_MAX, 1))
     return {"fois": fois, "briques": propres}
 
@@ -145,19 +155,90 @@ def _b(sorte, ensemble=False, **champs):
     return {"sorte": sorte, "ensemble": ensemble, **champs}
 
 
-EXEMPLES = {
-    "Humeur joyeuse": {"fois": 1, "briques": [
-        _b("visage", True, visage="happiness"), _b("lumieres", True, mode="respire", couleur="#00c853"),
-        _b("tete", position="haut"), _b("parler", texte="Je suis trop content !")]},
-    "Petite fête": {"fois": 2, "briques": [
-        _b("visage", True, visage="excitement"), _b("lumieres", True, mode="clignote", couleur="#d500f9"),
+def _boucle(b):
+    return b.get("position") == "remue" or b.get("sens") == "danse"
+
+
+def _lum(mode, couleur):
+    return _b("lumieres", True, mode=mode, couleur=couleur)
+
+
+def _spectacle(nom):
+    return _b("animation", animation=nom)
+
+
+_BRAS, _TETE, _DANSE = (_b("bras", True, position="remue"), _b("tete", True, position="remue"),
+                        _b("roues", True, sens="danse", vitesse="normale"))
+
+# Numéros tout faits. Un numéro gardé sous le même nom passe avant.
+MODELES = {
+    "Bonne année": ("🎆", 1, [
+        _lum("clignote", "#ffd600"), *(_b("ecrire", True, texte=str(n), secondes=1) for n in (5, 4, 3, 2)),
+        _b("ecrire", True, texte="1", secondes=1), _b("tete", position="haut"),
+        _b("visage", True, visage="excitement"), _lum("clignote", "#d500f9"), _BRAS, _DANSE,
+        _b("parler", texte="Bonne année ! Bonne année à tous !"),
+        _b("ecrire", True, texte="Bonne année !", secondes=4), _b("bras", position="bas"),
+        _spectacle("fete")]),
+    "Disco": ("🪩", 1, [
+        _b("visage", True, visage="excitement"), _lum("clignote", "#d500f9"), _BRAS, _TETE, _DANSE,
+        _b("parler", texte="C'est parti pour la disco !"),
+        _lum("clignote", "#00e5ff"), _BRAS, _b("roues", True, sens="gauche", valeur=360, vitesse="rapide"),
+        _b("roues", sens="droite", valeur=360, vitesse="rapide"),
+        _lum("clignote", "#ffd600"), _TETE, _DANSE, _b("attendre", secondes=3),
+        _b("bras", position="bas")]),
+    "Petite fête": ("🎉", 2, [
+        _b("visage", True, visage="excitement"), _lum("clignote", "#d500f9"),
         _b("bras", position="haut"), _b("roues", sens="gauche", valeur=90, vitesse="rapide"),
-        _b("bras", position="bas"), _b("roues", sens="droite", valeur=90, vitesse="rapide")]},
-    "Il boude": {"fois": 1, "briques": [
-        _b("visage", True, visage="annoyance"), _b("lumieres", True, mode="fixe", couleur="#ff1744"),
-        _b("tete", position="bas"), _b("ecrire", texte="Pff...", secondes=3),
-        _b("parler", texte="Je boude.")]},
+        _b("bras", position="bas"), _b("roues", sens="droite", valeur=90, vitesse="rapide")]),
+    "Bon anniversaire": ("🎂", 1, [
+        _b("visage", True, visage="happiness"), _lum("respire", "#ff4081"), _BRAS,
+        _b("parler", texte="Joyeux anniversaire ! Joyeux anniversaire !"),
+        _b("ecrire", True, texte="Joyeux anniversaire", secondes=4), _b("tete", position="haut"),
+        _spectacle("celebrate")]),
+    "Humeur joyeuse": ("😄", 1, [
+        _b("visage", True, visage="happiness"), _lum("respire", "#00c853"),
+        _b("tete", position="haut"), _b("parler", texte="Je suis trop content !")]),
+    "Il boude": ("😤", 1, [
+        _b("visage", True, visage="annoyance"), _lum("fixe", "#ff1744"),
+        _b("tete", position="bas"), _b("ecrire", texte="Pff...", secondes=3), _b("parler", texte="Je boude.")]),
+    "Amoureux": ("😍", 1, [
+        _b("visage", True, visage="pleading"), _lum("respire", "#ff4081"), _b("tete", True, position="haut"),
+        _b("roues", True, sens="avancer", valeur=6, vitesse="lente"), _b("parler", texte="Je t'aime beaucoup, tu sais."),
+        _BRAS, _b("ecrire", texte="Je t'aime", secondes=3), _b("bras", position="bas")]),
+    "Voiture de police": ("🚓", 1, [
+        _b("visage", True, visage="suspicion"), _lum("clignote", "#2962ff"),
+        _b("parler", True, texte="Pin pon ! Pin pon ! Pin pon !"),
+        _b("roues", True, sens="avancer", valeur=20, vitesse="rapide"),
+        _b("roues", sens="gauche", valeur=180, vitesse="rapide"),
+        _TETE, _b("roues", True, sens="avancer", valeur=20, vitesse="rapide"),
+        _b("roues", sens="gauche", valeur=180, vitesse="rapide"),
+        _b("parler", texte="Circulez, il n'y a rien à voir.")]),
+    "Bouh !": ("👻", 1, [
+        _b("visage", True, visage="suspicion"), _lum("respire", "#ffffff"), _b("tete", True, position="bas"),
+        _b("roues", sens="avancer", valeur=5, vitesse="lente"),
+        _b("visage", True, visage="fury"), _lum("clignote", "#ff1744"), _b("bras", True, position="haut"),
+        _b("tete", True, position="haut"), _b("parler", texte="Bouh !"),
+        _b("visage", True, visage="happiness"), _b("bras", True, position="bas"), _b("parler", texte="Je t'ai fait peur ?")]),
+    "Le zoo": ("🦁", 1, [
+        _b("parler", texte="Le chat !"), _spectacle("chat"), _b("parler", texte="La vache !"), _spectacle("vache"),
+        _b("parler", texte="Le canard !"), _spectacle("canard"), _b("parler", texte="Et l'éléphant !"), _spectacle("elephant")]),
+    "La toupie": ("🌀", 1, [
+        _b("visage", True, visage="excitement"), _lum("clignote", "#00e5ff"), _b("bras", True, position="haut"),
+        _b("roues", sens="gauche", valeur=720, vitesse="rapide"),
+        _b("visage", True, visage="confusion"), _b("bras", True, position="bas"), _b("tete", position="bas"),
+        _spectacle("tournis")]),
+    "À table !": ("🍽️", 1, [
+        _b("visage", True, visage="excitement"), _lum("clignote", "#ff6d00"), _BRAS, _TETE, _b("parler", texte="À table ! C'est prêt !"),
+        _b("ecrire", texte="À table !", secondes=4), _b("bras", position="bas")]),
+    "Bravo !": ("🏆", 1, [
+        _b("visage", True, visage="amazement"), _lum("clignote", "#ffd600"), _BRAS, _DANSE,
+        _b("parler", texte="Bravo ! Tu es le meilleur !"), _spectacle("celebrate")]),
+    "Bonne nuit": ("🌙", 1, [
+        _b("visage", True, visage="tiredness"), _lum("respire", "#2962ff"), _b("tete", True, position="bas"),
+        _b("parler", texte="Je suis fatigué. Bonne nuit !"),
+        _b("visage", True, visage="asleep"), _b("attendre", secondes=4), _b("lumieres", mode="eteint", couleur="#000000")]),
 }
+MODELES = {nom: {"icone": i, "fois": f, "briques": b} for nom, (i, f, b) in MODELES.items()}
 
 
 class Numeros:
@@ -172,7 +253,7 @@ class Numeros:
 
     def _lire(self) -> dict:
         if not self._fichier.exists():
-            return dict(EXEMPLES)
+            return {}
         return json.loads(self._fichier.read_text(encoding="utf-8"))
 
     def _ecrire(self, tous) -> None:
@@ -188,6 +269,11 @@ class Numeros:
     def liste(self) -> list:
         with self._verrou:
             return [{"nom": n, **v} for n, v in sorted(self._lire().items(), key=lambda x: x[0].casefold())]
+
+    def modeles(self) -> list:
+        with self._verrou:
+            tous = self._lire()
+        return [{"nom": n, **v} for n, v in MODELES.items() if not self._trouver(tous, n)]
 
     def enregistrer(self, corps) -> str:
         """« ancien » est le nom avant modification ; vide pour un nouveau numéro."""
@@ -227,6 +313,8 @@ class Numeros:
         if briques is None:
             with self._verrou:
                 tous = self._lire()
+            if not self._trouver(tous, nom):
+                tous = MODELES
             trouve = self._trouver(tous, nom)
             if not trouve:
                 raise ValueError(f"numéro inconnu : {nom!r}")
@@ -260,22 +348,92 @@ class Numeros:
         self._controle(cli)
         self.session._last_user = time.time()
         self.session._suppress_until = time.time() + 30
-        # La voix demande un court calcul : la préparer d'abord, pour partir tous ensemble.
-        ordre = sorted(groupe, key=lambda b: b["sorte"] != "parler")
-        finis = [f for f in (getattr(self, "brique_" + b["sorte"])(cli, b) for b in ordre) if f]
-        roule = any(b["sorte"] == "roues" for b in groupe)
+        # La voix demande un court calcul : une seule voix par étape, préparée avant de partir.
+        pistes = {}
+        for b in sorted(groupe, key=lambda b: b["sorte"] != "parler"):
+            pistes.setdefault(b["sorte"], []).append(b)
+        if len(pistes.get("parler", ())) > 1:
+            pistes["parler"] = [{"sorte": "parler", "texte": " ".join(b["texte"] for b in pistes["parler"])}]
+        etape = {"debut": time.monotonic(), "reste": sum(not _boucle(p[-1]) for p in pistes.values())}
+        en_cours = {}  # pour chaque famille : est-ce fini ?, ses briques, celle qui joue
         try:
-            while finis:
+            for sorte, briques in pistes.items():
+                en_cours[sorte] = [self._partir(cli, briques, 0, etape), briques, 0]
+            etape["debut"] = time.monotonic()
+            while en_cours:
                 drapeaux = self._controle(cli)
-                if roule and drapeaux & (SOULEVE | TOMBE):
+                if "roues" in en_cours and drapeaux & (SOULEVE | TOMBE):
                     raise Arret("soulevé")
-                if roule and drapeaux & VIDE:
+                if "roues" in en_cours and drapeaux & VIDE:
                     raise Arret("vide devant lui")
-                finis = [f for f in finis if not f()]
+                for sorte, (fini, briques, i) in list(en_cours.items()):
+                    if fini and not fini():
+                        continue
+                    if i + 1 < len(briques):
+                        en_cours[sorte] = [self._partir(cli, briques, i + 1, etape), briques, i + 1]
+                        continue
+                    del en_cours[sorte]
+                    if sorte == "roues":
+                        cli.drive_wheels(0.0, 0.0)  # les bras et la tête continuent
+                    if not _boucle(briques[-1]):
+                        etape["reste"] -= 1
                 time.sleep(PAS_S)
-        finally:
-            if roule:
-                cli.stop_all_motors()
+        except BaseException:
+            cli.stop_all_motors()
+            raise
+
+    def _partir(self, cli, briques, i, etape):
+        """Lance la brique et rend la fonction qui dit si elle est finie."""
+        b, suivie = briques[i], i + 1 < len(briques)
+        if _boucle(b):
+            if suivie:
+                fin = self._apres(BOUCLE_S)
+            else:
+                fin = lambda: etape["reste"] <= 0 and time.monotonic() - etape["debut"] >= BOUCLE_S  # noqa: E731
+            return self._danser(cli, b, fin) if b["sorte"] == "roues" else self._remuer(b, fin)
+        fini = getattr(self, "brique_" + b["sorte"])(cli, b)
+        return self._apres(CHANGE_S) if suivie and b["sorte"] in ("visage", "lumieres") else fini
+
+    def _remuer(self, b, fin):
+        bouger = self.session._do_head if b["sorte"] == "tete" else self.session._do_lift
+        bas, haut = REMUE[b["sorte"]]
+        etat = {"haut": False, "a": 0.0}
+
+        def fini():
+            if time.monotonic() < etat["a"]:
+                return False
+            if fin() and not etat["haut"]:
+                return True
+            etat["haut"] = not etat["haut"]
+            etat["a"] = time.monotonic() + REMUE_S
+            bouger(haut if etat["haut"] else bas)
+            return False
+        return fini
+
+    def _danser(self, cli, b, fin):
+        """Se dandine à gauche et à droite, puis revient droit."""
+        if self._controle(cli) & SUR_SOCLE:
+            log.info("Il est sur son socle : il ne roule pas")
+            return None
+        v = VITESSES[b["vitesse"]] * 0.75
+        depart = cli.pose.rotation.angle_z.degrees
+        etat = {"vers": 0, "limite": lambda: True}
+
+        def partir(vers):
+            angle = (cli.pose.rotation.angle_z.degrees - depart + 180) % 360 - 180
+            signe = 1 if vers * DANSE_DEG > angle else -1
+            etat.update(vers=vers, signe=signe, limite=self._apres(1.5))
+            cli.drive_wheels(-signe * v, signe * v)
+
+        def fini():
+            angle = (cli.pose.rotation.angle_z.degrees - depart + 180) % 360 - 180
+            if not etat["limite"]() and etat["signe"] * (etat["vers"] * DANSE_DEG - angle) > v * 0.1:
+                return False
+            if "signe" in etat and etat["vers"] == 0:
+                return True
+            partir(0 if "signe" in etat and fin() else -1 if etat["vers"] == 1 else 1)
+            return False
+        return fini
 
     # Chaque brique démarre, puis rend une fonction qui dit si elle est finie.
 
@@ -369,7 +527,10 @@ class Numeros:
         if self._controle(cli) & SUR_SOCLE:
             log.info("Il est sur son socle : pas d'animation")
             return None
-        self.session._do_play_command(b["animation"])
+        if b["animation"] in SPECTACLES:
+            self.session._do_anim_group(name=SPECTACLES[b["animation"]])
+        else:
+            self.session._do_play_command(b["animation"])
         return self._silence(cli, 40)
 
     def brique_attendre(self, cli, b):

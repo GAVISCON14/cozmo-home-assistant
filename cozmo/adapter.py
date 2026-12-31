@@ -109,7 +109,7 @@ CHANGEMENTS["server.py"] = [
     (
         '            if path == "/v1/catalog":\n',
         '            if path == "/v1/numeros":\n'
-        '                self._send(*_json_bytes({"numeros": self.robot._numeros.liste()}))\n                return\n'
+        '                self._send(*_json_bytes({"numeros": self.robot._numeros.liste(), "modeles": self.robot._numeros.modeles()}))\n                return\n'
         '            if path == "/v1/catalog":\n',
     ),
     (
