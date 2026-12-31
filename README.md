@@ -75,6 +75,44 @@ Avec l'intégration `ha_cozmo` (voir l'installation), une automatisation ou un s
 
 Le dossier [`exemples`](exemples) contient des scripts et des automatisations à copier, dont des commandes vocales. Remplacez les entités `votre_…` (`weather.votre_meteo`, `event.votre_sonnette`, `input_boolean.votre_lave_linge`…) par les vôtres.
 
+### Parler à Cozmo
+
+On peut demander quelque chose à Cozmo à voix haute, depuis une enceinte de la maison. L'enceinte écoute et transmet à Home Assistant, qui lance un des scripts de [`exemples/scripts.yaml`](exemples/scripts.yaml) : c'est ensuite Cozmo qui répond ou qui bouge.
+
+#### Avec un Echo 2 sous LibreEcho
+
+[LibreEcho](https://github.com/aslater3/LibreEcho) remplace le logiciel d'Amazon sur un Echo ou un Echo Dot de 2e génération, qui devient une enceinte vocale de Home Assistant.
+
+1. Dans Home Assistant, réglez un assistant vocal en français, avec la reconnaissance de la parole, et ajoutez-y l'enceinte.
+2. Copiez les scripts et l'automatisation `cozmo_commandes_vocales` de [`exemples/automatisations.yaml`](exemples/automatisations.yaml).
+3. Si vous utilisez Speech-to-Phrase, redémarrez-le pour qu'il apprenne les phrases.
+
+Dites le mot de réveil de l'enceinte, puis :
+
+| Dites | Cozmo |
+|---|---|
+| « Cozmo dis bonjour » | salue |
+| « Cozmo danse » | danse, s'il est hors de son socle |
+| « Cozmo comment ça va » | donne son humeur |
+| « Cozmo raconte une blague » | en raconte une |
+| « Cozmo pile ou face » | tire au sort |
+| « Cozmo quel temps fait-il » | donne la météo |
+| « Cozmo rentre à la maison » | retourne sur son socle |
+| « Cozmo sors de ton socle » | en descend |
+| « Bonne nuit Cozmo » | s'endort |
+
+« Robot » marche aussi à la place de « Cozmo ». Pour changer une phrase ou en ajouter une, modifiez la liste `command` de l'automatisation. Toute autre enceinte vocale reliée à Home Assistant devrait convenir.
+
+#### Avec Alexa
+
+Une enceinte Alexa ne lit pas l'automatisation ci-dessus : elle lance directement les scripts.
+
+1. Reliez Home Assistant à Alexa, par [Home Assistant Link](https://www.home-assistant.io/integrations/cloud/) (simple, sur abonnement) ou par une [skill à créer soi-même](https://www.home-assistant.io/integrations/alexa.smart_home/) (gratuit, mais plus long).
+2. Exposez à Alexa les scripts de Cozmo, avec un nom facile à dire, comme « Danse de Cozmo ». Ils apparaissent dans l'application Alexa sous forme de scènes.
+3. Dites « Alexa, active Danse de Cozmo ». Pour une phrase plus naturelle, créez une routine dans l'application Alexa : quand vous dites « Cozmo danse », elle active la scène.
+
+Cette façon de faire suit la documentation de Home Assistant, mais n'a pas encore été essayée avec Cozmo.
+
 ### Réagir à la maison
 
 Le script `cozmo_reagir` et l'automatisation `cozmo_reactions_maison` donnent à Cozmo une réaction pour 15 événements : fin du lave-linge ou du lave-vaisselle, porte, garage ou fenêtre ouverte, sonnette, alarme, poêle, jour rouge Tempo, poubelles… Chacune combine un visage, un texte à l'écran, une couleur dans le dos et un geste de la tête et du bras, souvent avec une phrase.
