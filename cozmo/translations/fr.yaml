@@ -14,6 +14,9 @@ configuration:
   hauteur_voix:
     name: Hauteur de la voix
     description: 1.0 pour une voix normale, 1.4 au maximum pour une petite voix.
+  vitesse_voix:
+    name: Vitesse de la voix
+    description: 1.0 pour une vitesse normale, moins pour parler plus lentement.
   retour_auto:
     name: Retour automatique au socle
     description: Cozmo tente de rentrer quand sa batterie est faible, s'il se souvient où est son socle.

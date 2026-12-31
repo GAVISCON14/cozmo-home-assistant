@@ -63,6 +63,7 @@ def main() -> None:
             "COZMO_PIPER_DIR": str(base / "voix"),
             "COZMO_PIPER_VOICE": options.get("voix") or "fr_FR-siwis-medium",
             "COZMO_TTS_PITCH": str(options.get("hauteur_voix") or 1.25),
+            "COZMO_VITESSE_VOIX": str(options.get("vitesse_voix") or 0.9),
             "COZMO_SSID": ssid,
             "COZMO_PASSWORD": options.get("mot_de_passe") or "",
             "COZMO_WIFI_IFACE": (options.get("interface_wifi") or "").strip(),

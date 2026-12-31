@@ -13,7 +13,17 @@ CHANGEMENTS = {
         '        "ipv4.never-default",\n        "yes",\n        "ipv4.ignore-auto-dns",\n        "yes",\n        "ipv4.route-metric",',
     )],
     # Voix de secours en français.
-    "tts.py": [('        "-v",\n        "en",', '        "-v",\n        "fr",')],
+    # Vitesse réglable : monter la hauteur accélère la voix, donc Piper parle plus lentement avant.
+    "tts.py": [
+        ('        "-v",\n        "en",', '        "-v",\n        "fr",'),
+        (
+            "            voice.synthesize_wav(text, wf)\n",
+            "            from piper import SynthesisConfig\n\n"
+            '            vitesse = float(os.environ.get("COZMO_VITESSE_VOIX") or 0.9)\n'
+            "            duree = (voice.config.length_scale or 1.0) * _pitch_factor() / vitesse\n"
+            "            voice.synthesize_wav(text, wf, syn_config=SynthesisConfig(length_scale=duree))\n",
+        ),
+    ],
 }
 
 PHRASES = {
