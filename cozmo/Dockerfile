@@ -18,9 +18,19 @@ RUN mkdir -p /app \
  && python3 -m venv /venv \
  && pip install --no-cache-dir -r /app/companion/requirements.txt opencv-python-headless==5.1.0.95
 
+# Dessin 3D de l'Atelier.
+ARG THREE=0.170.0
+ARG THREE_SHA256=4a608a355dcaba72e0e5383cdc814303f5b6060b43c238cdf6932dceb699238d
+RUN curl -fsSL "https://registry.npmjs.org/three/-/three-${THREE}.tgz" -o /tmp/three.tgz \
+ && echo "${THREE_SHA256}  /tmp/three.tgz" | sha256sum -c - \
+ && mkdir -p /app/companion/static \
+ && tar xzf /tmp/three.tgz -C /app/companion/static --strip-components=2 package/build/three.module.min.js \
+ && tar xzf /tmp/three.tgz -C /app --transform='s,.*,LICENCE-three.txt,' package/LICENSE \
+ && rm /tmp/three.tgz
+
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py etiquette.py ecran.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 

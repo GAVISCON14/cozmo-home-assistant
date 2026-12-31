@@ -144,6 +144,10 @@ class Ecran:
             t = self._horloge()
             self._texte = (image, defile, t, t + duree)
 
+    def reste(self) -> float:
+        with self._verrou:
+            return max(0.0, self._texte[3] - self._horloge()) if self._texte else 0.0
+
     # Images
 
     @staticmethod

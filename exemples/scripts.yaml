@@ -129,3 +129,16 @@ cozmo_ecris:
   sequence:
     - action: ha_cozmo.play
       data: {name: "texte:{{ texte }}"}
+cozmo_numero:
+  alias: "Cozmo – Joue un numéro"
+  icon: mdi:toy-brick-outline
+  fields:
+    numero:
+      name: Numéro
+      description: Son nom dans l'Atelier de l'application Cozmo.
+      required: true
+      example: "Petite fête"
+      selector: {text: {}}
+  sequence:
+    - action: ha_cozmo.play
+      data: {name: "numero:{{ numero }}"}

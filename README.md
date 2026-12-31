@@ -9,6 +9,10 @@ Application Home Assistant pour piloter un robot Cozmo et afficher des widgets s
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Son panneau permet de le faire parler en français, de changer son visage, de lancer des animations, de le conduire et de voir sa caméra.
 
+## L'Atelier
+
+Dans le panneau, l'Atelier sert à créer des numéros brique par brique : visage, voix, texte, lumières du dos, tête, bras, roues, animation, pause. Chaque brique attend la précédente, ou part en même temps si on le coche. Une automatisation lance un numéro avec l'action `ha_cozmo.play` et le nom `numero:Petite fête`. Les numéros restent sur la machine de Home Assistant.
+
 ## Le retour au socle
 
 Cozmo revient de mémoire devant son socle, cherche l'étiquette (la batterie avec un éclair) avec sa caméra, corrige sa position, puis fait demi-tour et recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).

@@ -55,28 +55,29 @@ CHANGEMENTS["personality.py"] = list(PHRASES.items())
 CHANGEMENTS["robot.py"] = [
     (
         "        self._worker = threading.Thread(target=self._worker_loop,",
-        "        from .ecran import Ecran\n        from .retour_socle import RetourSocle\n\n"
-        "        self._ecran = Ecran()\n        self._retour = RetourSocle(self)\n"
+        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .retour_socle import RetourSocle\n\n"
+        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._retour = RetourSocle(self)\n"
         "        self._worker = threading.Thread(target=self._worker_loop,",
     ),
     (
         "        self._cmd_q.put((cmd, kwargs))",
-        '        if cmd == "stop":\n            self._retour.annuler()\n        self._cmd_q.put((cmd, kwargs))',
+        '        if cmd == "stop":\n            self._retour.annuler()\n            self._numeros.annuler()\n        self._cmd_q.put((cmd, kwargs))',
     ),
     (
         "    def _do_stop(self) -> None:\n",
-        "    def _do_stop(self) -> None:\n        self._retour.fin_annulation()\n",
+        "    def _do_stop(self) -> None:\n        self._retour.fin_annulation()\n        self._numeros.fin_annulation()\n",
     ),
     (
         '            "stop": self._do_stop,\n',
         '            "stop": self._do_stop,\n            "retour_socle": self._retour.rentrer,\n'
-        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n',
+        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n            "numero": self._numeros.jouer,\n',
     ),
     (
         '        if name == "greet":\n',
         '        if name == "retour_socle":\n            self._retour.rentrer()\n            return\n'
         '        if name == "sortir_socle":\n            self._retour.sortir()\n            return\n'
         '        if name.startswith("texte:"):\n            self._ecran.ecrire(name[6:])\n            return\n'
+        '        if name.startswith("numero:"):\n            self._numeros.jouer(name[7:])\n            return\n'
         '        if name == "greet":\n',
     ),
     (
@@ -85,7 +86,7 @@ CHANGEMENTS["robot.py"] = [
     ),
     (
         '                "charging": self._charging',
-        '                "retour_socle": self._retour.etat,\n                "charging": self._charging',
+        '                "retour_socle": self._retour.etat,\n                "numero": self._numeros.en_cours,\n                "charging": self._charging',
     ),
     # Yeux vivants et texte (ecran.py), à la place des images fixes.
     (
@@ -100,6 +101,31 @@ CHANGEMENTS["robot.py"] = [
         '                log.info("powering off after the tired animation")\n',
         '                log.info("powering off after the tired animation")\n'
         "                cli.enable_procedural_face(False)\n",
+    ),
+]
+
+# Atelier (numeros.py) : lire, enregistrer et supprimer les numéros.
+CHANGEMENTS["server.py"] = [
+    (
+        '            if path == "/v1/catalog":\n',
+        '            if path == "/v1/numeros":\n'
+        '                self._send(*_json_bytes({"numeros": self.robot._numeros.liste()}))\n                return\n'
+        '            if path == "/v1/catalog":\n',
+    ),
+    (
+        '            if path == "/v1/audio":\n',
+        '            if path == "/v1/numeros":\n'
+        '                nom = self.robot._numeros.enregistrer(self._read_json())\n'
+        '                self._send(*_json_bytes({"ok": True, "nom": nom}))\n                return\n'
+        '            if path == "/v1/numeros/supprimer":\n'
+        '                self.robot._numeros.supprimer(self._read_json().get("nom"))\n'
+        '                self._send(*_json_bytes({"ok": True}))\n                return\n'
+        '            if path == "/v1/numeros/essayer":\n'
+        '                from .numeros import verifier\n\n'
+        '                essai = verifier(self._read_json())\n'
+        '                self.robot.submit("numero", **essai)\n'
+        '                self._send(*_json_bytes({"ok": True}))\n                return\n'
+        '            if path == "/v1/audio":\n',
     ),
 ]
 
@@ -125,4 +151,13 @@ for nom, remplacements in CHANGEMENTS.items():
             raise SystemExit(f"{nom} : texte attendu introuvable ou en double : {avant!r}")
         texte = texte.replace(avant, apres)
     fichier.write_text(texte, encoding="utf-8")
+# Les visages de l'Atelier : les mêmes que ceux du robot, en 128 x 64, un bit par point.
+import base64  # noqa: E402
+import json  # noqa: E402
+
+VISAGES = {}
+for expression in vars(pycozmo.expressions).values():
+    if isinstance(expression, type) and issubclass(expression, pycozmo.procedural_face.ProceduralFace):
+        VISAGES[expression.__name__.lower()] = base64.b64encode(expression().render().tobytes()).decode()
+(RACINE / "static" / "visages.json").write_text(json.dumps(VISAGES), encoding="utf-8")
 print("Compagnon adapté.")
