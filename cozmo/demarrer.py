@@ -69,6 +69,12 @@ def main() -> None:
             "COZMO_WIFI_IFACE": (options.get("interface_wifi") or "").strip(),
             "COZMO_RETOUR_AUTO": "1" if options.get("retour_auto", True) else "0",
             "COZMO_TENSION_RETOUR": str(options.get("tension_retour") or 3.6),
+            "COZMO_VEILLE": "1" if options.get("veille", True) else "0",
+            "COZMO_VEILLE_ENNUI": "1" if options.get("veille_ennui", True) else "0",
+            "COZMO_VEILLE_MINUTES": str(options.get("veille_minutes") or 5),
+            "COZMO_VEILLE_METEO": options.get("veille_meteo") or "",
+            "COZMO_VEILLE_TEMPERATURE": options.get("veille_temperature") or "",
+            "COZMO_VEILLE_PIECE": options.get("veille_piece") or "",
             "COZMO_NUMEROS": str(base / "numeros.json"),
             "COZMO_DRY_RUN": "1" if essai else "0",
             # Réseau interne de Home Assistant seulement : invisible depuis la maison.

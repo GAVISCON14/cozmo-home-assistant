@@ -55,8 +55,8 @@ CHANGEMENTS["personality.py"] = list(PHRASES.items())
 CHANGEMENTS["robot.py"] = [
     (
         "        self._worker = threading.Thread(target=self._worker_loop,",
-        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .retour_socle import RetourSocle\n\n"
-        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._retour = RetourSocle(self)\n"
+        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .retour_socle import RetourSocle\n        from .veille import Veille\n\n"
+        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._retour = RetourSocle(self)\n        self._ecran.veille = Veille(self)\n"
         "        self._worker = threading.Thread(target=self._worker_loop,",
     ),
     (
@@ -70,7 +70,7 @@ CHANGEMENTS["robot.py"] = [
     (
         '            "stop": self._do_stop,\n',
         '            "stop": self._do_stop,\n            "retour_socle": self._retour.rentrer,\n'
-        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n            "numero": self._numeros.jouer,\n',
+        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n            "numero": self._numeros.jouer,\n            "ennui": self._ecran.veille.s_ennuyer,\n',
     ),
     (
         '        if name == "greet":\n',
@@ -86,7 +86,7 @@ CHANGEMENTS["robot.py"] = [
     ),
     (
         '                "charging": self._charging',
-        '                "retour_socle": self._retour.etat,\n                "numero": self._numeros.en_cours,\n                "charging": self._charging',
+        '                "retour_socle": self._retour.etat,\n                "numero": self._numeros.en_cours,\n                "veille": self._ecran.veille.scene or self._ecran.veille.page,\n                "charging": self._charging',
     ),
     # Yeux vivants et texte (ecran.py), à la place des images fixes.
     (
