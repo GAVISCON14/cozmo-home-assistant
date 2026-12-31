@@ -19,6 +19,12 @@ Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écr
 
 Chaque icône répond : elle rebondit quand on la touche, reste entourée de jaune pendant que Cozmo joue, puis affiche ✓. Un ! rouge explique ce qui empêche la demande.
 
+<p>
+  <img src="images/panneau-jouer.png" width="32%" alt="L'onglet Jouer : les spectacles pour s'amuser et les animaux, en icônes">
+  <img src="images/panneau-visages-parler.png" width="32%" alt="Les onglets Visages, avec les expressions de Cozmo, et Parler, pour lui faire dire ou écrire un texte">
+  <img src="images/panneau-conduire.png" width="32%" alt="L'onglet Conduire : la place de la caméra, les flèches et les boutons du socle">
+</p>
+
 ## L'Atelier
 
 L'Atelier s'ouvre depuis le panneau. On y crée des humeurs, des danses ou des blagues en empilant de grosses briques, assez simples pour un enfant.
@@ -29,6 +35,11 @@ L'Atelier s'ouvre depuis le panneau. On y crée des humeurs, des danses ou des b
 4. **Regarder** joue le numéro à l'écran, **En vrai** le fait jouer par Cozmo, **Garder** l'enregistre.
 
 Pas d'inspiration ? L'onglet **Idées toutes prêtes** propose 14 numéros, comme « Disco » ou « Bonne année ». Ils se jouent tels quels, et peuvent servir de point de départ.
+
+<p>
+  <img src="images/atelier-creer.png" width="48%" alt="Un numéro « Bonne année » en briques à côté du Cozmo en 3D, et les onze sortes de briques">
+  <img src="images/atelier-idees.png" width="48%" alt="La liste des idées toutes prêtes, et le numéro « Amoureux » ouvert pour être modifié">
+</p>
 
 Le Cozmo en 3D donne une bonne idée du résultat, mais les distances, les vitesses et surtout les animations d'origine sont approximatives. Les numéros restent sur la machine de Home Assistant.
 
