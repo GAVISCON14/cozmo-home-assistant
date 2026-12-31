@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cozmo</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header><h1>Cozmo</h1><p id="etat" role="status">Connexion…</p></header>
+<main>
+  <section>
+    <h2>Le faire parler</h2>
+    <form id="parler"><input id="texte" maxlength="400" aria-label="Texte à dire" placeholder="Bonjour, je suis Cozmo"><button>Dire</button></form>
+  </section>
+  <section><h2>Visages</h2><div class="grille" id="visages"></div></section>
+  <section><h2>Animations</h2><p class="note">Elles ne se jouent pas quand il est sur son socle.</p><div class="grille" id="animations"></div></section>
+  <section>
+    <h2>Conduire</h2>
+    <div class="grille">
+      <button data-roues="80,80">Avancer</button><button data-roues="-80,-80">Reculer</button>
+      <button data-roues="-60,60">Gauche</button><button data-roues="60,-60">Droite</button>
+      <button data-cmd="stop" class="stop">Stop</button>
+    </div>
+  </section>
+  <section><h2>Caméra</h2><img id="camera" alt="Vue de Cozmo" hidden><p class="note" id="sanscamera">Pas d'image pour l'instant.</p></section>
+  <section><h2>Repos</h2><div class="grille"><button data-cmd="wake">Réveiller</button><button data-cmd="power_off">Éteindre</button></div></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
