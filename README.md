@@ -2,8 +2,8 @@
 
 Application Home Assistant pour piloter un robot Cozmo et afficher des widgets sur son écran.
 
-> **État : première version, pas encore essayée avec un vrai Cozmo.** PyCozmo 0.9.0, sur lequel elle repose, a réussi un test d'écran et de connexion sur un Cozmo en version 2458.
-> L'affichage de texte et de widgets sur son écran n'est pas encore fait.
+> **État : essayée avec un vrai Cozmo en version 2458** : voix, visages, conduite, caméra et retour au socle.
+> Son écran montre des yeux animés, et du texte avec l'action `ha_cozmo.play` et le nom `texte:Coucou !`.
 
 ## Ce que fait l'application
 

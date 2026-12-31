@@ -39,6 +39,11 @@ $("parler").addEventListener("submit", (e) => {
   if (text) envoyer("speak", { text });
 });
 
+$("ecrire").addEventListener("submit", (e) => {
+  e.preventDefault();
+  envoyer("texte", { texte: $("mots").value.trim() });
+});
+
 async function rafraichir() {
   try {
     const s = await (await fetch(API + "status")).json();

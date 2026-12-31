@@ -55,7 +55,8 @@ CHANGEMENTS["personality.py"] = list(PHRASES.items())
 CHANGEMENTS["robot.py"] = [
     (
         "        self._worker = threading.Thread(target=self._worker_loop,",
-        "        from .retour_socle import RetourSocle\n\n        self._retour = RetourSocle(self)\n"
+        "        from .ecran import Ecran\n        from .retour_socle import RetourSocle\n\n"
+        "        self._ecran = Ecran()\n        self._retour = RetourSocle(self)\n"
         "        self._worker = threading.Thread(target=self._worker_loop,",
     ),
     (
@@ -69,12 +70,13 @@ CHANGEMENTS["robot.py"] = [
     (
         '            "stop": self._do_stop,\n',
         '            "stop": self._do_stop,\n            "retour_socle": self._retour.rentrer,\n'
-        '            "sortir_socle": self._retour.sortir,\n',
+        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n',
     ),
     (
         '        if name == "greet":\n',
         '        if name == "retour_socle":\n            self._retour.rentrer()\n            return\n'
         '        if name == "sortir_socle":\n            self._retour.sortir()\n            return\n'
+        '        if name.startswith("texte:"):\n            self._ecran.ecrire(name[6:])\n            return\n'
         '        if name == "greet":\n',
     ),
     (
@@ -84,6 +86,20 @@ CHANGEMENTS["robot.py"] = [
     (
         '                "charging": self._charging',
         '                "retour_socle": self._retour.etat,\n                "charging": self._charging',
+    ),
+    # Yeux vivants et texte (ecran.py), à la place des images fixes.
+    (
+        "        cli.enable_procedural_face(False)\n        interpolate_to(cli, key, previous)\n",
+        "        self._ecran.visage(key)\n        self._ecran.brancher(cli)\n",
+    ),
+    (
+        "            cli.enable_procedural_face(False)\n            cli.display_image(render_expression(expression))\n",
+        "            self._ecran.visage(expression)\n            self._ecran.brancher(cli)\n",
+    ),
+    (
+        '                log.info("powering off after the tired animation")\n',
+        '                log.info("powering off after the tired animation")\n'
+        "                cli.enable_procedural_face(False)\n",
     ),
 ]
 

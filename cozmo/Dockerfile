@@ -6,7 +6,7 @@ ENV PATH=/venv/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUN apt-get update \
  && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
       python3 python3-venv network-manager iw iproute2 iputils-ping sudo ffmpeg \
-      espeak-ng curl ca-certificates \
+      espeak-ng fonts-dejavu-core curl ca-certificates \
  && rm -rf /var/lib/apt/lists/*
 
 RUN mkdir -p /app \
@@ -20,7 +20,7 @@ RUN mkdir -p /app \
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py etiquette.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py ecran.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 

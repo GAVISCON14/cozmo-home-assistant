@@ -117,3 +117,15 @@ cozmo_dodo:
       data: {text: "Bonne nuit !"}
     - action: ha_cozmo.set_face
       data: {expression: asleep}
+cozmo_ecris:
+  alias: "Cozmo – Écris sur ton écran"
+  icon: mdi:message-text-outline
+  fields:
+    texte:
+      name: Texte
+      required: true
+      example: "Coucou !"
+      selector: {text: {}}
+  sequence:
+    - action: ha_cozmo.play
+      data: {name: "texte:{{ texte }}"}
