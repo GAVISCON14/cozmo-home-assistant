@@ -14,8 +14,10 @@ import os
 import statistics
 import threading
 import time
+from pathlib import Path
 
 import numpy as np
+from PIL import Image
 
 from . import etiquette
 
@@ -23,23 +25,25 @@ log = logging.getLogger("retour_socle")
 
 SOULEVE, TOMBE, SUR_SOCLE, VIDE, ROUES = 0x8, 0x20, 0x1000, 0x4000, 0x8000
 
-DEVANT_MM = 150.0         # point d'arrêt devant le socle
-MARGE_RECUL_MM = 50.0     # recul en plus, pour monter sur les contacts
+DEVANT_MM = 200.0         # point d'arrêt devant le socle
+PENTE_MM = 100.0          # à cette distance de sa place, il ralentit pour monter la pente
 ECART_SOCLE_MM = 130.0    # distance à garder autour du socle en chemin
 DETOUR_MM = 250.0
 DISTANCE_MAX_MM = 3000.0
 VITESSE, VITESSE_LENTE, VITESSE_TOUR = 80.0, 40.0, 50.0
 VITESSE_RECUL = 60.0
+VITESSE_PENTE, PENTE_S = 30.0, 8.0   # comme l'application d'origine
+BRAS_BAS_MM, BRAS_LEVE_MM = 32.0, 50.0
 TOLERANCE_DEG = 1.5
 BLOCAGE_DEG = 14.0
 ATTENTE_CONTACT_S = 5.0
 VITESSE_POUSSEE = 110.0
-POUSSEES_S = (1.2, 0.9, 0.9)
+POUSSEES_S = (1.0, 1.0)
 ATTENTE_POUSSEE_S = 1.5
 SILENCE_MAX_S = 1.0
 PAS_S = 0.04
 ESSAIS = 3
-ETIQUETTE_MM = 70.0       # de l'étiquette au centre de Cozmo quand il est sur le socle (estimation)
+ETIQUETTE_MM = 15.0       # de l'étiquette au centre de Cozmo sur le socle, mesuré au premier essai réel
 CAMERA_MM = 5.0           # de ce centre à la caméra
 PAS_RECHERCHE_DEG = 28.0
 IMAGE_STABLE_S = 0.35     # laisser l'image se stabiliser après un mouvement
@@ -47,9 +51,12 @@ IMAGES_RECHERCHE, IMAGES_MESURE = 3, 7
 CORRECTIONS = 4
 EXPLORER_MM, EXPLORER_DEG = 500.0, (0, 120)
 VERIFIER_MM, PISTES_MAX = 300.0, 4
+RECULER_MM = 120.0
 RECALE_MM, RECALE_DEG = 8.0, 3.0
 MESURES_FAIBLES = 3
 ENTRE_MESURES_S = 5.0
+
+DOSSIER_IMAGES = Path(__file__).with_name("static") / "essais"
 
 
 class Echec(Exception):
@@ -101,6 +108,7 @@ class RetourSocle:
         self._origine = None
         self._ecartees = []
         self._derniere_image = None
+        self._numero_image = 0
 
     # --- appelé à chaque message d'état du robot (environ 30 par seconde) ---
 
@@ -225,16 +233,29 @@ class RetourSocle:
     def _trajet_camera(self, cli):
         socle = self._socle[:3] if self._socle else None
         raison = "contacts non trouvés"
+        recule = False
         for essai in range(1, ESSAIS + 1):
             self._detecteur_vide(cli, True)
             if socle:
                 self._devant(cli, socle)
                 self._tourner(cli, socle[2] + 180)
             vu = self._chercher(cli)
+            if vu is None and socle and not recule:
+                # Trop près ou mal éclairé : regarder une fois d'un peu plus loin.
+                recule = True
+                self._tourner(cli, socle[2])
+                self._rouler_droit(cli, RECULER_MM / VITESSE, VITESSE, socle[2], vide=True)
+                self._tourner(cli, socle[2] + 180)
+                vu = self._chercher(cli)
             if vu:
-                socle = self._ajuster(cli, vu)
+                vu = self._ajuster(cli, vu)
+                socle = vu or socle
+            if vu:
+                pass
             elif socle is None:
-                socle = self._ajuster(cli, self._explorer(cli))
+                socle = vu = self._ajuster(cli, self._explorer(cli))
+                if socle is None:
+                    raise Echec("étiquette du socle perdue de vue")
             else:
                 log.info("Essai %d : étiquette non vue, position de mémoire", essai)
             cap = socle[2]
@@ -255,12 +276,29 @@ class RetourSocle:
     def _monter(self, cli, socle, pousser):
         """Recule sur le socle jusqu'aux contacts. Rend None si c'est réussi, sinon la raison."""
         cap = socle[2]
-        duree = (DEVANT_MM + MARGE_RECUL_MM) / VITESSE_RECUL
-        if not self._rouler_droit(cli, duree, -VITESSE_RECUL, cap, jusqu_au_socle=True, axe=socle):
+        depart = cli.pose_pitch.degrees
+        # L'arrière monte, donc l'avant baisse : bras en bas, il frotterait par terre et bloquerait Cozmo.
+        cli.set_lift_height(BRAS_LEVE_MM)
+        time.sleep(0.5)
+
+        def bilan(etape):
+            log.info("%s : à %.0f mm de sa place, penché de %.0f degrés, de travers de %.0f degrés", etape,
+                     self._reste(cli, socle), cli.pose_pitch.degrees - depart,
+                     ecart_angle(cli.pose.rotation.angle_z.degrees - cap))
+
+        approche = max(0.0, self._reste(cli, socle) - PENTE_MM) / VITESSE_RECUL
+        if not self._rouler_droit(cli, approche, -VITESSE_RECUL, cap, jusqu_au_socle=True, axe=socle):
             self._arret(cli)
+            bilan("Bloqué avant la pente")
             return "chenille coincée"
-        # La pente le ralentit : sans élan il reste à l'entrée. Le détecteur de vide est coupé,
-        # donc il n'insiste que s'il vient de voir l'étiquette.
+        droit = self._rouler_droit(cli, PENTE_S, -VITESSE_PENTE, cap, jusqu_au_socle=True)
+        self._arret(cli)
+        bilan("Fin de la montée")
+        if not droit:
+            return "chenille coincée"
+        if self._attendre_contact(cli, ATTENTE_POUSSEE_S):
+            return None
+        # Le détecteur de vide est coupé, donc il n'insiste que s'il vient de voir l'étiquette.
         poussees = POUSSEES_S if pousser else ()
         for i, elan in enumerate(poussees):
             if cli.robot_status & SUR_SOCLE:
@@ -270,11 +308,18 @@ class RetourSocle:
                 self._arret(cli)
                 return "chenille coincée"
             self._arret(cli)
+            bilan("Après la poussée")
             # Les contacts ne sont parfois signalés qu'une fois les roues arrêtées.
             if self._attendre_contact(cli, ATTENTE_POUSSEE_S):
                 return None
         self._arret(cli)
         return None if self._attendre_contact(cli, ATTENTE_CONTACT_S) else "contacts non trouvés"
+
+    @staticmethod
+    def _reste(cli, socle):
+        """Distance à reculer, le long de l'axe du socle, jusqu'à sa place."""
+        r = math.radians(socle[2])
+        return (cli.pose.position.x - socle[0]) * math.cos(r) + (cli.pose.position.y - socle[1]) * math.sin(r)
 
     def _devant(self, cli, socle):
         """Va au point d'arrêt devant le socle, sans le percuter."""
@@ -313,6 +358,7 @@ class RetourSocle:
             if etiquette.reperer(moyenne, cli.head_angle.degrees):
                 images = [moyenne]
         self._derniere_image = images[-1] if images else None
+        self._garder(self._derniere_image, cli)
         vues = [v for v in (etiquette.reperer(i, cli.head_angle.degrees) for i in images) if v]
         if not vues or len(vues) * 2 < len(images):
             return None
@@ -329,11 +375,26 @@ class RetourSocle:
         r = math.radians(axe)
         return x + ETIQUETTE_MM * math.cos(r), y + ETIQUETTE_MM * math.sin(r), axe
 
+    def _garder(self, image, cli):
+        """Garde les 24 dernières images de la recherche, pour comprendre un essai raté.
+
+        Elles restent dans l'application et disparaissent à sa mise à jour.
+        """
+        if image is None:
+            return
+        try:
+            DOSSIER_IMAGES.mkdir(exist_ok=True)
+            Image.fromarray(image).save(DOSSIER_IMAGES / f"{self._numero_image % 24:02d}.jpg", quality=90)
+            log.info("Image %02d, tête à %.0f degrés", self._numero_image % 24, cli.head_angle.degrees)
+            self._numero_image += 1
+        except OSError:
+            log.debug("image non gardée", exc_info=True)
+
     def _chercher(self, cli):
         """Regarde devant, puis fait un tour complet en s'arrêtant pour bien regarder."""
         self.etat = "cherche l'étiquette"
         cli.set_head_angle(0.0)
-        cli.set_lift_height(32.0)
+        cli.set_lift_height(BRAS_BAS_MM)
         time.sleep(0.6)
         depart = cli.pose.rotation.angle_z.degrees
         pas = math.ceil(360 / PAS_RECHERCHE_DEG)
@@ -398,9 +459,16 @@ class RetourSocle:
             ex = socle[0] - ETIQUETTE_MM * math.cos(r) - cli.pose.position.x
             ey = socle[1] - ETIQUETTE_MM * math.sin(r) - cli.pose.position.y
             self._tourner(cli, math.degrees(math.atan2(ey, ex)))
-            nouveau = self._regarder(cli, IMAGES_MESURE)
+            nouveau = None
+            for tourne in (0, 14, -28):
+                if tourne:
+                    self._tourner(cli, cli.pose.rotation.angle_z.degrees + tourne)
+                nouveau = self._regarder(cli, IMAGES_MESURE)
+                if nouveau:
+                    break
             if nouveau is None:
-                return socle
+                log.info("Étiquette perdue de vue")
+                return None  # une seule vue de loin ne suffit pas pour reculer
             bouge = math.hypot(nouveau[0] - socle[0], nouveau[1] - socle[1])
             tourne = abs(ecart_angle(nouveau[2] - socle[2]))
             socle = nouveau
@@ -466,7 +534,7 @@ class RetourSocle:
                 self._roues(cli, -v, v)
             time.sleep(PAS_S)
 
-    def _rouler_droit(self, cli, duree, vitesse, cap, jusqu_au_socle=False, axe=None):
+    def _rouler_droit(self, cli, duree, vitesse, cap, jusqu_au_socle=False, axe=None, vide=False):
         """Faux si une chenille se coince (il pivote malgré la correction).
 
         Avec « axe », rejoint en reculant la ligne qui passe par le milieu du socle.
@@ -474,7 +542,7 @@ class RetourSocle:
         droit = cap
         fin = time.monotonic() + duree
         while time.monotonic() < fin:
-            drapeaux = self._controle(cli, vide=False)
+            drapeaux = self._controle(cli, vide=vide)
             if jusqu_au_socle and drapeaux & SUR_SOCLE:
                 break
             if axe:
