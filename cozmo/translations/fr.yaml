@@ -7,7 +7,7 @@ configuration:
     description: Affiché sur l'écran de Cozmo quand on lève puis baisse son bras.
   interface_wifi:
     name: Interface Wi-Fi
-    description: Laisser vide pour un choix automatique. Avec la clé USB, mettre par exemple wlan1.
+    description: wlan0 pour le Wi-Fi intégré du Pi, wlan1 en général pour une clé USB. Vide pour un choix automatique.
   voix:
     name: Voix
     description: Voix Piper, téléchargée au premier démarrage.

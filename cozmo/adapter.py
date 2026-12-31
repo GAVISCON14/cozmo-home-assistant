@@ -13,6 +13,19 @@ CHANGEMENTS = {
         '        "ipv4.never-default",\n        "yes",\n        "ipv4.ignore-auto-dns",\n        "yes",\n        "ipv4.route-metric",',
     )],
     # Voix de secours en français.
+    # Home Assistant appelle l'application depuis l'adresse du Pi : « local » accepte
+    # donc toutes les adresses de cette machine, et pas seulement 127.0.0.1.
+    "access.py": [(
+        "        return _addr(ip).is_loopback\n    except ValueError:\n        return False\n",
+        "        addr = _addr(ip)\n    except ValueError:\n        return False\n"
+        "    if addr.is_loopback:\n        return True\n"
+        "    if addr.is_unspecified or addr.is_multicast:\n        return False\n"
+        "    import socket\n\n"
+        "    famille = socket.AF_INET6 if addr.version == 6 else socket.AF_INET\n"
+        "    try:\n        with socket.socket(famille, socket.SOCK_DGRAM) as essai:\n"
+        "            essai.bind((str(addr), 0))  # refusé si l'adresse n'est pas à cette machine\n"
+        "        return True\n    except OSError:\n        return False\n",
+    )],
     # Vitesse réglable : monter la hauteur accélère la voix, donc Piper parle plus lentement avant.
     "tts.py": [
         ('        "-v",\n        "en",', '        "-v",\n        "fr",'),
