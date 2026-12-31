@@ -26,19 +26,20 @@ log = logging.getLogger("retour_socle")
 SOULEVE, TOMBE, SUR_SOCLE, VIDE, ROUES = 0x8, 0x20, 0x1000, 0x4000, 0x8000
 
 DEVANT_MM = 200.0         # point d'arrêt devant le socle
-PENTE_MM = 100.0          # à cette distance de sa place, il ralentit pour monter la pente
+PENTE_MM = 100.0          # à cette distance de sa place, il commence à monter la pente
 ECART_SOCLE_MM = 130.0    # distance à garder autour du socle en chemin
 DETOUR_MM = 250.0
 DISTANCE_MAX_MM = 3000.0
 VITESSE, VITESSE_LENTE, VITESSE_TOUR = 80.0, 40.0, 50.0
 VITESSE_RECUL = 60.0
-VITESSE_PENTE, PENTE_S = 30.0, 8.0   # comme l'application d'origine
+VITESSE_PENTE, PENTE_S = 70.0, 5.0
+PENTE_MEMOIRE_S = 2.2     # étiquette non vue : ne pas rouler loin sans détecteur de vide
 BRAS_BAS_MM, BRAS_LEVE_MM = 32.0, 50.0
 TOLERANCE_DEG = 1.5
 BLOCAGE_DEG = 14.0
 ATTENTE_CONTACT_S = 5.0
-VITESSE_POUSSEE = 110.0
-POUSSEES_S = (1.0, 1.0)
+VITESSE_POUSSEE = 150.0
+POUSSEES_S = (2.5, 2.5, 2.5)
 ATTENTE_POUSSEE_S = 1.5
 SILENCE_MAX_S = 1.0
 PAS_S = 0.04
@@ -291,7 +292,7 @@ class RetourSocle:
             self._arret(cli)
             bilan("Bloqué avant la pente")
             return "chenille coincée"
-        droit = self._rouler_droit(cli, PENTE_S, -VITESSE_PENTE, cap, jusqu_au_socle=True)
+        droit = self._rouler_droit(cli, PENTE_S if pousser else PENTE_MEMOIRE_S, -VITESSE_PENTE, cap, jusqu_au_socle=True)
         self._arret(cli)
         bilan("Fin de la montée")
         if not droit:
