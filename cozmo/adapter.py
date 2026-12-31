@@ -172,6 +172,27 @@ CHANGEMENTS[Path(pycozmo.__file__).with_name("anim_controller.py")] = [(
     "            audio_pkt, image_pkt, pkts = self.queue.get()\n            self.trame_son = audio_pkt  # sa bouche suit le son (ecran.py)\n",
 )]
 
+# Un paquet perdu en Wi-Fi n'était renvoyé que si Cozmo se taisait. Comme il parle sans arrêt, la file
+# d'envoi se remplissait, plus rien ne partait, et Cozmo raccrochait. On renvoie dès qu'il n'accuse plus
+# réception depuis ACK_TIMEOUT, même s'il parle encore.
+CHANGEMENTS[Path(pycozmo.__file__).with_name("conn.py")] = [(
+    "            self.window.acknowledge(seq)\n            self.last_ack = last_ack\n            self.last_ack_time = now\n",
+    "            attendu = self.window.expected_seq\n"
+    "            self.window.acknowledge(seq)\n            self.last_ack = last_ack\n"
+    "            if (not self.last_ack_time or self.window.expected_seq != attendu\n"
+    "                    or self.window.expected_seq == self.window.next_seq):\n"
+    "                self.last_ack_time = now\n",
+), (
+    "                    seq = self.window.put(pkt)\n",
+    "                    if self.last_ack_time and self.window.expected_seq == self.window.next_seq:\n"
+    "                        self.last_ack_time = time.perf_counter()  # rien en attente : le délai part d'ici\n"
+    "                    seq = self.window.put(pkt)\n",
+), (
+    # Une trame coupée en deux annonçait un paquet de trop.
+    "                self._send_frame(to_frame, first_seq, seq, last_ack)\n                # Start new frame.\n",
+    "                self._send_frame(to_frame, first_seq, (seq - 1) % MAX_SEQ, last_ack)\n                # Start new frame.\n",
+)]
+
 for nom, remplacements in CHANGEMENTS.items():
     fichier = RACINE / nom
     texte = fichier.read_text(encoding="utf-8")
