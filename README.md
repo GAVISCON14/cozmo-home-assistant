@@ -92,8 +92,20 @@ Cozmo revient de mémoire devant son socle, cherche l'étiquette (la batterie av
 ## Ce qu'il faut
 
 - Home Assistant OS, sur un Raspberry Pi (aarch64) ou un PC (amd64) ;
-- un Wi-Fi libre pour Cozmo, différent de la connexion utilisée par Home Assistant : le Wi-Fi intégré si la machine est en Ethernet, ou une clé USB ;
+- un Wi-Fi libre pour Cozmo (voir ci-dessous) ;
 - un robot Cozmo chargé.
+
+### Faut-il une clé Wi-Fi ?
+
+Cozmo crée son propre réseau Wi-Fi, et la machine de Home Assistant doit s'y connecter. Ce Wi-Fi ne peut pas servir en même temps à joindre votre box.
+
+| Votre machine Home Assistant est reliée à la box | Pour Cozmo |
+|---|---|
+| par un câble Ethernet, et elle a le Wi-Fi intégré | Rien à acheter : son Wi-Fi est libre. |
+| en Wi-Fi | Ajoutez une clé USB Wi-Fi, ou reliez la machine à la box par un câble. |
+| par un câble Ethernet, mais elle n'a pas de Wi-Fi | Ajoutez une clé USB Wi-Fi. |
+
+Une clé USB Wi-Fi est un petit adaptateur réseau à brancher sur la machine, pas une clé de stockage. Certaines clés récentes voient le réseau de Cozmo mais refusent de s'y connecter : la [documentation du projet d'origine](https://github.com/fclage/FCL.HA.CozmoAddon/blob/main/docs/wifi.md) explique lesquelles choisir.
 
 ## Installation
 
@@ -101,7 +113,7 @@ Faites d'abord une sauvegarde de Home Assistant.
 
 1. Dans la boutique d'applications de Home Assistant, ouvrez le menu des dépôts et ajoutez `https://github.com/GAVISCON14/cozmo-home-assistant`.
 2. Installez **Cozmo**. La première installation est longue, car l'application est construite sur place.
-3. Dans la configuration, saisissez le nom et le mot de passe Wi-Fi affichés par Cozmo (levez puis baissez son bras pour les voir). Avec une clé USB, indiquez aussi son interface. Puis démarrez : au premier démarrage, l'application télécharge la voix et les animations.
+3. Dans la configuration, saisissez le nom et le mot de passe Wi-Fi affichés par Cozmo (levez puis baissez son bras pour les voir). Laissez **Interface Wi-Fi** vide : l'application choisit seule le Wi-Fi libre. Ne la remplissez que si la machine en a plusieurs de libres (`wlan0` est en général le Wi-Fi intégré, `wlan1` la clé USB Wi-Fi). Puis démarrez : au premier démarrage, l'application télécharge la voix et les animations.
 4. Pour les automatisations, installez aussi l'intégration [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) et donnez-lui l'adresse `http://172.30.32.1:8790`.
 
 Le mot de passe de Cozmo se saisit uniquement dans Home Assistant. Ne l'écrivez jamais dans ce dépôt, qui est public.
