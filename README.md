@@ -11,9 +11,9 @@ Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. S
 
 ## Le retour au socle
 
-Cozmo retient la position de son socle, revient devant, puis recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).
+Cozmo revient de mémoire devant son socle, cherche l'étiquette (la batterie avec un éclair) avec sa caméra, corrige sa position, puis fait demi-tour et recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).
 
-- Il doit être parti de son socle en roulant. S'il est soulevé ou si la connexion coupe, il oublie où il est.
+- S'il a été soulevé ou si la connexion a coupé, il a oublié où est son socle : il cherche alors l'étiquette autour de lui, en se déplaçant d'un mètre environ. L'étiquette doit être éclairée et visible.
 - Il ne voit pas les obstacles : laissez la zone autour du socle dégagée.
 - Ce retour n'a été essayé que sur un robot simulé.
 - Les roues n'ont pas encore été essayées sur un vrai Cozmo.

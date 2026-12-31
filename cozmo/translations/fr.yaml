@@ -19,7 +19,7 @@ configuration:
     description: 1.0 pour une vitesse normale, moins pour parler plus lentement.
   retour_auto:
     name: Retour automatique au socle
-    description: Cozmo tente de rentrer quand sa batterie est faible, s'il se souvient où est son socle.
+    description: Cozmo tente de rentrer quand sa batterie est faible. Il cherche l'étiquette du socle avec sa caméra.
   tension_retour:
     name: Tension de retour
     description: Tension de batterie, en volts, sous laquelle il rentre. 3.6 pour commencer.
