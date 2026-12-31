@@ -13,6 +13,8 @@ RUN mkdir -p /app \
  && curl -fsSL "https://github.com/fclage/FCL.HA.CozmoAddon/archive/${COMPAGNON}.tar.gz" -o /tmp/compagnon.tgz \
  && tar xzf /tmp/compagnon.tgz -C /app --strip-components=1 \
  && rm /tmp/compagnon.tgz \
+ && grep -qx 'pycozmo==0.8.0' /app/companion/requirements.txt \
+ && sed -i 's/^pycozmo==0.8.0$/pycozmo==0.9.0/' /app/companion/requirements.txt \
  && python3 -m venv /venv \
  && pip install --no-cache-dir -r /app/companion/requirements.txt
 

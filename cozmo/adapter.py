@@ -64,6 +64,14 @@ CHANGEMENTS["robot.py"] = [
     ),
 ]
 
+# Le Cozmo en version 2458 envoie l'angle du bras, en radians, à la place de sa hauteur.
+import pycozmo  # noqa: E402
+
+CHANGEMENTS[Path(pycozmo.__file__).with_name("client.py")] = [(
+    "robot.LiftPosition(height=util.Distance(mm=pkt.lift_height_mm))",
+    "robot.LiftPosition(angle=util.Angle(radians=pkt.lift_height_mm))",
+)]
+
 for nom, remplacements in CHANGEMENTS.items():
     fichier = RACINE / nom
     texte = fichier.read_text(encoding="utf-8")
