@@ -1,0 +1,105 @@
+# Petits programmes de Cozmo (scripts Home Assistant). Actions fournies par l'intégration ha_cozmo.
+cozmo_bonjour:
+  alias: "Cozmo – Bonjour"
+  icon: mdi:hand-wave
+  sequence:
+    - action: ha_cozmo.set_face
+      data: {expression: happiness}
+    - action: ha_cozmo.speak
+      data:
+        text: "{{ ['Salut toi !', 'Coucou, je suis réveillé !', 'Bonjour ! Tu viens jouer ?'] | random }}"
+    - action: ha_cozmo.play
+      data: {name: hello}
+cozmo_danse:
+  alias: "Cozmo – Danse"
+  icon: mdi:dance-ballroom
+  sequence:
+    - action: ha_cozmo.speak
+      data: {text: "Musique !"}
+    - delay: "00:00:02"
+    - action: ha_cozmo.play
+      data: {name: dance}
+      note: "Ne bouge que hors du socle."
+cozmo_humeur:
+  alias: "Cozmo – Comment ça va"
+  icon: mdi:emoticon-outline
+  sequence:
+    - variables:
+        humeur: >-
+          {{ [
+            {'v': 'happiness', 't': 'Je suis en pleine forme !'},
+            {'v': 'boredom', 't': 'Je m\'ennuie un peu. On fait une bêtise ?'},
+            {'v': 'excitement', 't': 'Trop bien ! Je veux courir partout !'},
+            {'v': 'tiredness', 't': 'J\'ai les chenilles lourdes, ce soir.'},
+            {'v': 'suspicion', 't': 'Bien. Pourquoi, tu prépares quoi ?'}
+          ] | random }}
+    - action: ha_cozmo.set_face
+      data: {expression: "{{ humeur.v }}"}
+    - action: ha_cozmo.speak
+      data: {text: "{{ humeur.t }}"}
+cozmo_blague:
+  alias: "Cozmo – Blague"
+  icon: mdi:emoticon-lol-outline
+  sequence:
+    - variables:
+        blague: >-
+          {{ [
+            {'q': 'Que fait un robot quand il a froid ?', 'r': 'Il claque des dents de ses engrenages !'},
+            {'q': 'Quel est le comble pour un robot ?', 'r': 'Avoir un coup de pompe avec une batterie neuve !'},
+            {'q': 'Pourquoi je ne prends jamais l\'escalier ?', 'r': 'Parce que je suis déjà monté sur chenilles !'}
+          ] | random }}
+    - action: ha_cozmo.set_face
+      data: {expression: excitement}
+    - action: ha_cozmo.speak
+      data: {text: "{{ blague.q }}"}
+    - delay: "00:00:05"
+    - action: ha_cozmo.speak
+      data: {text: "{{ blague.r }}"}
+cozmo_pile_ou_face:
+  alias: "Cozmo – Pile ou face"
+  icon: mdi:hand-coin-outline
+  sequence:
+    - action: ha_cozmo.set_face
+      data: {expression: confusion}
+    - action: ha_cozmo.speak
+      data: {text: "Attention, je lance."}
+    - delay: "00:00:03"
+    - action: ha_cozmo.set_face
+      data: {expression: surprise}
+    - action: ha_cozmo.speak
+      data: {text: "{{ ['Pile !', 'Face !'] | random }}"}
+cozmo_meteo:
+  alias: "Cozmo – Météo"
+  icon: mdi:weather-partly-cloudy
+  sequence:
+    - variables:
+        ciel: "{{ states('weather.votre_meteo') }}"
+        degres: "{{ state_attr('weather.votre_meteo', 'temperature') | round(0, default=0) }}"
+        noms:
+          sunny: "grand soleil"
+          clear-night: "ciel dégagé"
+          partlycloudy: "un peu nuageux"
+          cloudy: "nuageux"
+          rainy: "il pleut"
+          pouring: "il pleut des cordes"
+          snowy: "il neige"
+          snowy-rainy: "neige et pluie"
+          fog: "du brouillard"
+          windy: "du vent"
+          windy-variant: "du vent et des nuages"
+          hail: "de la grêle"
+          lightning: "de l'orage"
+          lightning-rainy: "de l'orage et de la pluie"
+    - action: ha_cozmo.set_face
+      data:
+        expression: "{{ 'happiness' if ciel in ['sunny', 'clear-night', 'partlycloudy'] else 'disappointment' }}"
+    - action: ha_cozmo.speak
+      data: {text: "Dehors, {{ noms.get(ciel, 'je ne vois pas bien') }}, {{ degres }} degrés."}
+cozmo_dodo:
+  alias: "Cozmo – Bonne nuit"
+  icon: mdi:sleep
+  sequence:
+    - action: ha_cozmo.speak
+      data: {text: "Bonne nuit !"}
+    - action: ha_cozmo.set_face
+      data: {expression: asleep}

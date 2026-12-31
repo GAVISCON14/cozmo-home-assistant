@@ -1,0 +1,19 @@
+configuration:
+  ssid:
+    name: Réseau Wi-Fi de Cozmo
+    description: Nom affiché sur l'écran de Cozmo, par exemple Cozmo_12AB34.
+  mot_de_passe:
+    name: Mot de passe Wi-Fi de Cozmo
+    description: Affiché sur l'écran de Cozmo quand on lève puis baisse son bras.
+  interface_wifi:
+    name: Interface Wi-Fi
+    description: Laisser vide pour un choix automatique. Avec la clé USB, mettre par exemple wlan1.
+  voix:
+    name: Voix
+    description: Voix Piper, téléchargée au premier démarrage.
+  hauteur_voix:
+    name: Hauteur de la voix
+    description: 1.0 pour une voix normale, 1.4 au maximum pour une petite voix.
+  essai_sans_robot:
+    name: Essai sans robot
+    description: Démarre l'application sans se connecter à Cozmo.

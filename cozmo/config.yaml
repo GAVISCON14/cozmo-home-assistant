@@ -1,0 +1,34 @@
+name: Cozmo
+version: "0.1.0"
+slug: cozmo
+description: Relie le robot Cozmo à Home Assistant par une clé Wi-Fi dédiée.
+url: https://github.com/GAVISCON14/cozmo-home-assistant
+arch:
+  - aarch64
+  - amd64
+init: true
+startup: application
+boot: auto
+host_network: true
+host_dbus: true
+privileged:
+  - NET_ADMIN
+ingress: true
+ingress_port: 8790
+ingress_entry: ui/
+panel_icon: mdi:robot-happy
+panel_title: Cozmo
+options:
+  ssid: "Cozmo_"
+  mot_de_passe: ""
+  interface_wifi: ""
+  voix: fr_FR-siwis-medium
+  hauteur_voix: 1.25
+  essai_sans_robot: false
+schema:
+  ssid: str
+  mot_de_passe: password
+  interface_wifi: str?
+  voix: str
+  hauteur_voix: float(0.8,1.4)
+  essai_sans_robot: bool
