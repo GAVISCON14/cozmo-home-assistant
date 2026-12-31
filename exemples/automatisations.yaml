@@ -10,6 +10,8 @@
     - {trigger: conversation, id: script.cozmo_blague, command: ["(Cozmo|robot) raconte une blague"]}
     - {trigger: conversation, id: script.cozmo_pile_ou_face, command: ["(Cozmo|robot) pile ou face"]}
     - {trigger: conversation, id: script.cozmo_meteo, command: ["(Cozmo|robot) quel temps fait-il"]}
+    - {trigger: conversation, id: script.cozmo_rentre, command: ["(Cozmo|robot) rentre à la maison", "(Cozmo|robot) retourne sur ton socle"]}
+    - {trigger: conversation, id: script.cozmo_sors, command: ["(Cozmo|robot) sors de ton socle"]}
     - {trigger: conversation, id: script.cozmo_dodo, command: ["bonne nuit (Cozmo|robot)"]}
   actions:
     - set_conversation_response: "D'accord"

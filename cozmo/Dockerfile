@@ -18,6 +18,7 @@ RUN mkdir -p /app \
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
+COPY retour_socle.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 

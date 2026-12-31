@@ -95,6 +95,20 @@ cozmo_meteo:
         expression: "{{ 'happiness' if ciel in ['sunny', 'clear-night', 'partlycloudy'] else 'disappointment' }}"
     - action: ha_cozmo.speak
       data: {text: "Dehors, {{ noms.get(ciel, 'je ne vois pas bien') }}, {{ degres }} degrés."}
+cozmo_rentre:
+  alias: "Cozmo – Rentre à la maison"
+  icon: mdi:home-import-outline
+  sequence:
+    - action: ha_cozmo.speak
+      data: {text: "Je rentre à la maison !"}
+    - action: ha_cozmo.play
+      data: {name: retour_socle}
+cozmo_sors:
+  alias: "Cozmo – Sors de ton socle"
+  icon: mdi:home-export-outline
+  sequence:
+    - action: ha_cozmo.play
+      data: {name: sortir_socle}
 cozmo_dodo:
   alias: "Cozmo – Bonne nuit"
   icon: mdi:sleep

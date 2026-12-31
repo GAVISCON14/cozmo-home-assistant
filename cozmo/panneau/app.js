@@ -44,6 +44,7 @@ async function rafraichir() {
     const s = await (await fetch(API + "status")).json();
     if (!s.robot_connected) etat("Cozmo n'est pas connecté." + (s.last_error ? " " + s.last_error : ""));
     else etat("Connecté" + (s.battery_percent != null ? `, batterie ${s.battery_percent} %` : "") + (s.on_charger ? ", sur son socle" : ""));
+    if (s.robot_connected && s.retour_socle) $("socle").textContent = "État : " + s.retour_socle + ". Il doit partir de son socle, sans être soulevé, pour savoir y revenir.";
   } catch { etat("L'application Cozmo ne répond pas."); }
 }
 $("camera").addEventListener("load", () => { $("camera").hidden = false; $("sanscamera").hidden = true; });

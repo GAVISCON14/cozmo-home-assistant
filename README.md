@@ -9,6 +9,15 @@ Application Home Assistant pour piloter un robot Cozmo et afficher des widgets s
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Son panneau permet de le faire parler en français, de changer son visage, de lancer des animations, de le conduire et de voir sa caméra.
 
+## Le retour au socle
+
+Cozmo retient la position de son socle, revient devant, puis recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).
+
+- Il doit être parti de son socle en roulant. S'il est soulevé ou si la connexion coupe, il oublie où il est.
+- Il ne voit pas les obstacles : laissez la zone autour du socle dégagée.
+- Ce retour n'a été essayé que sur un robot simulé.
+- Il n'est pas encore utilisable : le test PyCozmo échoue avec le micrologiciel 2458 du robot.
+
 ## Ce qu'il faut
 
 - Home Assistant OS, sur un Raspberry Pi (aarch64) ou un PC (amd64) ;
@@ -32,7 +41,7 @@ Le dossier [`exemples`](exemples) contient des scripts et des automatisations à
 
 ## Origine et licence
 
-L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo).
+L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
 
 Les animations d'origine appartiennent à leurs ayants droit. Elles ne sont pas dans ce dépôt : l'application les télécharge au premier démarrage depuis une [archive tierce](https://github.com/cristobalraya/cozmo-archive).
 

@@ -66,6 +66,8 @@ def main() -> None:
             "COZMO_SSID": ssid,
             "COZMO_PASSWORD": options.get("mot_de_passe") or "",
             "COZMO_WIFI_IFACE": (options.get("interface_wifi") or "").strip(),
+            "COZMO_RETOUR_AUTO": "1" if options.get("retour_auto", True) else "0",
+            "COZMO_TENSION_RETOUR": str(options.get("tension_retour") or 3.6),
             "COZMO_DRY_RUN": "1" if essai else "0",
             # Réseau interne de Home Assistant seulement : invisible depuis la maison.
             "LISTEN": os.environ.get("LISTEN", "172.30.32.1:8790"),
