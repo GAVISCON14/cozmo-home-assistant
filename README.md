@@ -10,7 +10,14 @@ Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. A
 
 ## Le panneau
 
-Le panneau **Cozmo**, dans la barre latérale de Home Assistant, permet de le faire parler, d'écrire sur son écran, de changer son visage, de lancer ses animations d'origine, de le conduire et de voir sa caméra.
+Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écran de Cozmo et son état. En dessous, quatre onglets :
+
+- **Jouer** : l'accès à l'Atelier, plus de trente spectacles rangés par thème et tous les numéros, à lancer d'un doigt ;
+- **Visages** : ses 25 expressions ;
+- **Parler** : lui faire dire ou écrire un texte ;
+- **Conduire** : la caméra, les roues, le socle, réveiller et éteindre.
+
+Chaque icône répond : elle rebondit quand on la touche, reste entourée de jaune pendant que Cozmo joue, puis affiche ✓. Un ! rouge explique ce qui empêche la demande.
 
 ## L'Atelier
 
