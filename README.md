@@ -6,7 +6,7 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts et l'onglet Phrases n'ont encore été essayés qu'avec un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts et l'onglet Phrases n'ont encore été essayés qu'avec un robot simulé.
 
 ## Le panneau
 
