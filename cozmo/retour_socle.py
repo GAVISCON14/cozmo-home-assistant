@@ -32,7 +32,10 @@ VITESSE, VITESSE_LENTE, VITESSE_TOUR = 80.0, 40.0, 50.0
 VITESSE_RECUL = 60.0
 TOLERANCE_DEG = 1.5
 BLOCAGE_DEG = 14.0
-ATTENTE_CONTACT_S = 10.0
+ATTENTE_CONTACT_S = 5.0
+VITESSE_POUSSEE = 110.0
+POUSSEES_S = (1.2, 0.9, 0.9)
+ATTENTE_POUSSEE_S = 1.5
 SILENCE_MAX_S = 1.0
 PAS_S = 0.04
 ESSAIS = 3
@@ -238,16 +241,40 @@ class RetourSocle:
             self._tourner(cli, cap)
 
             self._detecteur_vide(cli, False)
-            duree = (DEVANT_MM + MARGE_RECUL_MM) / VITESSE_RECUL
-            droit = self._rouler_droit(cli, duree, -VITESSE_RECUL, cap, jusqu_au_socle=True, axe=socle)
-            self._arret(cli)
-            if droit and self._attendre_contact(cli):
+            raison = self._monter(cli, socle, pousser=vu is not None)
+            if raison is None:
                 return
-            raison = "contacts non trouvés" if droit else "chenille coincée"
             log.info("Essai %d : %s", essai, raison)
+            if vu:
+                # Il est contre le socle ; ses roues ont patiné, donc sa position calculée a dérivé.
+                socle = (cli.pose.position.x, cli.pose.position.y, cap)
             if essai < ESSAIS:
                 self._rouler_droit(cli, DEVANT_MM / VITESSE_RECUL, VITESSE_RECUL, cap)
         raise Echec(raison)
+
+    def _monter(self, cli, socle, pousser):
+        """Recule sur le socle jusqu'aux contacts. Rend None si c'est réussi, sinon la raison."""
+        cap = socle[2]
+        duree = (DEVANT_MM + MARGE_RECUL_MM) / VITESSE_RECUL
+        if not self._rouler_droit(cli, duree, -VITESSE_RECUL, cap, jusqu_au_socle=True, axe=socle):
+            self._arret(cli)
+            return "chenille coincée"
+        # La pente le ralentit : sans élan il reste à l'entrée. Le détecteur de vide est coupé,
+        # donc il n'insiste que s'il vient de voir l'étiquette.
+        poussees = POUSSEES_S if pousser else ()
+        for i, elan in enumerate(poussees):
+            if cli.robot_status & SUR_SOCLE:
+                break
+            log.info("Poussée %d vers le fond du socle", i + 1)
+            if not self._rouler_droit(cli, elan, -VITESSE_POUSSEE, cap, jusqu_au_socle=True):
+                self._arret(cli)
+                return "chenille coincée"
+            self._arret(cli)
+            # Les contacts ne sont parfois signalés qu'une fois les roues arrêtées.
+            if self._attendre_contact(cli, ATTENTE_POUSSEE_S):
+                return None
+        self._arret(cli)
+        return None if self._attendre_contact(cli, ATTENTE_CONTACT_S) else "contacts non trouvés"
 
     def _devant(self, cli, socle):
         """Va au point d'arrêt devant le socle, sans le percuter."""
@@ -282,7 +309,9 @@ class RetourSocle:
         """Position (x, y, angle) du socle d'après la caméra, ou None."""
         images = self._images(cli, nombre)
         if moyenne and images:
-            images = [np.mean(images, axis=0).astype(np.uint8)]  # moins de grain, on voit plus loin
+            moyenne = np.mean(images, axis=0).astype(np.uint8)  # moins de grain, on voit plus loin
+            if etiquette.reperer(moyenne, cli.head_angle.degrees):
+                images = [moyenne]
         self._derniere_image = images[-1] if images else None
         vues = [v for v in (etiquette.reperer(i, cli.head_angle.degrees) for i in images) if v]
         if not vues or len(vues) * 2 < len(images):
@@ -458,8 +487,8 @@ class RetourSocle:
             time.sleep(PAS_S)
         return True
 
-    def _attendre_contact(self, cli):
-        fin = time.monotonic() + ATTENTE_CONTACT_S
+    def _attendre_contact(self, cli, attente):
+        fin = time.monotonic() + attente
         while time.monotonic() < fin:
             if self._controle(cli, vide=False) & SUR_SOCLE:
                 return True
