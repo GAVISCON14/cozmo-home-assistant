@@ -62,7 +62,13 @@ Avec l'intégration `ha_cozmo` (voir l'installation), une automatisation ou un s
 | Parler | `ha_cozmo.speak` | `text: "Le repas est prêt !"` |
 | Changer de visage | `ha_cozmo.set_face` | `expression: happiness` |
 
-Le dossier [`exemples`](exemples) contient des scripts et des automatisations à copier, dont des commandes vocales. Remplacez `weather.votre_meteo`, `event.votre_sonnette` et `input_boolean.votre_lave_linge` par vos propres entités.
+Le dossier [`exemples`](exemples) contient des scripts et des automatisations à copier, dont des commandes vocales. Remplacez les entités `votre_…` (`weather.votre_meteo`, `event.votre_sonnette`, `input_boolean.votre_lave_linge`…) par les vôtres.
+
+### Réagir à la maison
+
+Le script `cozmo_reagir` et l'automatisation `cozmo_reactions_maison` donnent à Cozmo une réaction pour 15 événements : fin du lave-linge ou du lave-vaisselle, porte, garage ou fenêtre ouverte, sonnette, alarme, poêle, jour rouge Tempo, poubelles… Chacune combine un visage, un texte à l'écran, une couleur dans le dos et un geste de la tête et du bras, souvent avec une phrase.
+
+Sur son socle, Cozmo ne joue pas ses animations d'origine : la réaction s'en passe, et en ajoute une quand il est hors du socle. Pour le faire taire, il suffit de couper l'automatisation.
 
 ## Le retour au socle
 

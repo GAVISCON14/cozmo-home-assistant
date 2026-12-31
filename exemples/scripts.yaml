@@ -142,3 +142,101 @@ cozmo_numero:
   sequence:
     - action: ha_cozmo.play
       data: {name: "numero:{{ numero }}"}
+# Une réaction complète (visage, texte, lumières, tête, bras, voix) pour chaque événement de la maison.
+# Lancé par l'automatisation cozmo_reactions_maison de automatisations.yaml.
+cozmo_reagir:
+  alias: "Cozmo – Réagir à la maison"
+  description: >-
+    Joue la réaction de Cozmo pour un scénario. Sur son socle : visage, texte, lumières, tête, bras et voix.
+    Hors du socle, une animation d'origine en plus. Le bras reste sous 58 mm pour ne pas le faire basculer.
+  icon: mdi:robot-excited
+  mode: restart
+  fields:
+    scenario:
+      name: Scénario
+      required: true
+      selector:
+        select:
+          options: [lave_linge, lave_vaisselle, porte_entree, garage, fenetre_froid, fenetre_doux, ouverture_longue,
+                    sonnette, alarme, alarme_fin, poele_a_allumer, poele_allume, recuperateur, tempo_rouge, poubelles]
+    nom:
+      name: Nom de l'ouverture
+      selector: {text: {}}
+  variables:
+    mouvements:
+      joie: [[35, 55], [5, 34], [35, 55], [5, 34], [35, 55], [10, 32]]
+      guet: [[40, 32], [25, 32], [40, 32]]
+      frisson: [[6, 36], [-4, 32], [6, 36], [-4, 32], [6, 36], [-4, 32], [6, 32]]
+      tapote: [[15, 50], [15, 32], [15, 50], [15, 32], [15, 50], [15, 32]]
+      recul: [[-15, 32], [30, 32]]
+      calme: [[25, 40], [10, 32]]
+    reactions:
+      lave_linge: {visage: excitement, couleur: [0, 110, 255], texte: "Linge propre !", geste: joie, attente: 6, spectacle: CodeLabCelebrate,
+        phrases: ["Ça sent bon le propre ! À toi d'étendre, moi j'ai les bras trop courts.", "Le linge est prêt ! Moi, je ne porte rien, alors à toi."]}
+      lave_vaisselle: {visage: amazement, couleur: [0, 220, 190], texte: "Ça brille !", geste: guet, attente: 8, spectacle: CodeLabAmazed,
+        phrases: ["Oh, ça brille ! Je t'aiderais bien à ranger, mais je ne soulève que des cubes.", "La vaisselle est propre ! Je me vois dans les assiettes."]}
+      porte_entree: {visage: surprise, couleur: [255, 200, 0], texte: "Qui est là ?", geste: guet, attente: 0, spectacle: "", phrases: []}
+      garage: {visage: excitement, couleur: [255, 110, 0], texte: "Vroum !", geste: tapote, attente: 3, spectacle: CodeLabExcited,
+        phrases: ["Vroum vroum ! On part en balade ?", "Le garage s'ouvre ! Je peux conduire ?"]}
+      fenetre_froid: {visage: vulnerability, couleur: [120, 200, 255], texte: "Brrr !", geste: frisson, attente: 2, spectacle: Shiver,
+        phrases: ["Brrr ! Ça caille, ferme vite !", "Hé ! J'ai les chenilles gelées !"]}
+      fenetre_doux: {visage: happiness, couleur: [0, 200, 80], texte: "De l'air !", geste: calme, attente: 3, spectacle: CodeLabHappy,
+        phrases: ["Ah, un peu d'air frais !"]}
+      ouverture_longue: {visage: annoyance, couleur: [255, 60, 0], texte: "On ferme ?", geste: tapote, attente: 0, spectacle: CodeLabFrustrated,
+        phrases: ["Dis donc ! {{ nom | default('Une ouverture', true) }}, ouverte depuis une demi-heure. On ferme ?"]}
+      sonnette: {visage: surprise, couleur: [255, 200, 0], texte: "Ding dong !", geste: joie, attente: 0, spectacle: CodeLabSurprise,
+        phrases: ["Hé ! Il y a quelqu'un à la porte !"]}
+      alarme: {visage: fury, couleur: [255, 0, 0], texte: "ALERTE !", geste: tapote, attente: 0, spectacle: CodeLabFireTruck,
+        phrases: ["Alerte ! Alerte ! Il y a un intrus !"]}
+      alarme_fin: {visage: happiness, couleur: [0, 200, 80], texte: "Ouf !", geste: calme, attente: 6, spectacle: CodeLabWhew,
+        phrases: ["Ouf ! L'alarme est coupée. J'ai eu peur."]}
+      poele_a_allumer: {visage: pleading, couleur: [255, 110, 0], texte: "J'ai froid !", geste: frisson, attente: 9, spectacle: Shiver,
+        phrases: ["J'ai froid aux chenilles. On allume le poêle ?"]}
+      poele_allume: {visage: happiness, couleur: [255, 90, 0], texte: "Ça chauffe !", geste: joie, attente: 0, spectacle: CodeLabHappy,
+        phrases: ["Chouette, un bon feu ! Je me mets devant."]}
+      recuperateur: {visage: happiness, couleur: [255, 90, 0], texte: "Air chaud !", geste: calme, attente: 0, spectacle: "", phrases: []}
+      tempo_rouge: {visage: horror, couleur: [255, 0, 0], texte: "Demain rouge !", geste: recul, attente: 9, spectacle: CodeLabScaredCozmo,
+        phrases: ["Aïe aïe aïe ! Demain, l'électricité est hors de prix."]}
+      poubelles: {visage: disgust, couleur: [120, 200, 0], texte: "Beurk !", geste: recul, attente: 5, spectacle: CodeLabYuck,
+        phrases: ["Beurk, les poubelles ! À sortir ce soir. Moi, je n'ai pas de nez, mais quand même."]}
+  sequence:
+    - condition: state
+      entity_id: binary_sensor.cozmo_connected
+      state: "on"
+    - variables:  # ici et non en haut : Home Assistant trie les variables du haut par ordre alphabétique
+        r: "{{ reactions[scenario] }}"
+    - action: ha_cozmo.set_face
+      data: {expression: "{{ r.visage }}"}
+    - action: light.turn_on
+      target: {entity_id: light.cozmo_backpack}
+      data: {rgb_color: "{{ r.couleur }}", brightness: 255}
+    - action: ha_cozmo.play
+      data: {name: "texte:{{ r.texte }}"}
+    - repeat:
+        for_each: "{{ mouvements[r.geste] }}"
+        sequence:
+          - action: ha_cozmo.set_head
+            data: {angle: "{{ repeat.item[0] }}"}
+          - action: ha_cozmo.set_lift
+            data: {height: "{{ repeat.item[1] }}"}
+          - delay: {milliseconds: 450}
+    - if: [{condition: template, value_template: "{{ r.phrases | count > 0 }}"}]
+      then:
+        - alias: "Laisser l'Echo finir sa phrase"
+          delay: {seconds: "{{ r.attente }}"}
+        - action: ha_cozmo.set_face
+          data: {expression: "{{ r.visage }}"}
+        - action: ha_cozmo.speak
+          data: {text: "{{ r.phrases | random }}"}
+        - delay: {seconds: 7}
+    - if:
+        - {condition: state, entity_id: binary_sensor.cozmo_on_charger, state: "off"}
+        - {condition: template, value_template: "{{ r.spectacle != '' }}"}
+      then:
+        - action: select.select_option
+          target: {entity_id: select.cozmo_animation}
+          data: {option: "{{ r.spectacle }}"}
+        - delay: {seconds: 6}
+    - delay: {seconds: 2}
+    - action: light.turn_off
+      target: {entity_id: light.cozmo_backpack}

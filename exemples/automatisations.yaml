@@ -47,3 +47,63 @@
       data: {expression: excitement}
     - action: ha_cozmo.speak
       data: {text: "Le linge est propre ! Moi, je ne porte rien, alors à toi."}
+# Toutes les réactions en une seule automatisation, avec le script cozmo_reagir.
+# Elle remplace cozmo_sonnette et cozmo_lave_linge ci-dessus. Retirez les déclencheurs dont vous n'avez pas l'équivalent.
+- id: cozmo_reactions_maison
+  alias: "Cozmo – Réactions de la maison"
+  description: "Cozmo réagit aux événements de la maison, de 8 h à 21 h (l'alarme, à toute heure)."
+  mode: restart
+  variables:
+    # Nom prononcé quand une ouverture reste ouverte.
+    noms:
+      binary_sensor.votre_porte_entree: "La porte d'entrée"
+      binary_sensor.votre_porte_garage: "La porte du garage"
+      binary_sensor.votre_fenetre: "La fenêtre du salon"
+  triggers:
+    - {trigger: state, entity_id: input_boolean.votre_lave_linge, from: "on", to: "off", id: lave_linge}
+    - {trigger: state, entity_id: input_boolean.votre_lave_vaisselle, from: "on", to: "off", id: lave_vaisselle}
+    - trigger: state
+      entity_id: &ouvertures
+        - binary_sensor.votre_porte_entree
+        - binary_sensor.votre_porte_garage
+        - binary_sensor.votre_fenetre
+      from: "off"
+      to: "on"
+      id: ouverture
+    - {trigger: state, entity_id: *ouvertures, from: "off", to: "on", for: "00:30:00", id: ouverture_longue}
+    - {trigger: event.received, id: sonnette, target: {entity_id: event.votre_sonnette}, options: {event_type: [ring]}}
+    - {trigger: state, entity_id: alarm_control_panel.votre_alarme, to: triggered, id: alarme}
+    - {trigger: state, entity_id: alarm_control_panel.votre_alarme, from: triggered, to: disarmed, id: alarme_fin}
+    - {trigger: state, entity_id: input_boolean.votre_poele_a_allumer, from: "off", to: "on", id: poele_a_allumer}
+    - {trigger: state, entity_id: input_boolean.votre_poele_allume, from: "off", to: "on", id: poele_allume}
+    - {trigger: state, entity_id: switch.votre_recuperateur, from: "off", to: "on", id: recuperateur}
+    - {trigger: state, entity_id: sensor.votre_couleur_tempo_demain, to: rouge, not_from: [unavailable, unknown], id: tempo_rouge}
+    # Collecte notée sur la journée : 5 h avant minuit, donc la veille à 19 h.
+    - {trigger: calendar, entity_id: calendar.votre_agenda, event: start, offset: "-05:00:00", id: poubelles}
+  conditions:
+    - or:
+        - {condition: trigger, id: [alarme, alarme_fin]}
+        - and:
+            - {condition: time, after: "08:00:00", before: "21:00:00"}
+            - or:
+                - condition: trigger
+                  id: [lave_linge, lave_vaisselle, ouverture_longue, sonnette, poele_a_allumer, poele_allume, recuperateur, tempo_rouge]
+                - and:
+                    - {condition: trigger, id: ouverture}
+                    # Pas de réaction si la même porte s'est refermée il y a moins de 5 minutes.
+                    - "{{ (trigger.to_state.last_changed - trigger.from_state.last_changed).total_seconds() > 300 }}"
+                - and:
+                    - {condition: trigger, id: poubelles}
+                    - "{{ trigger.calendar_event.summary | regex_search('poubelle', ignorecase=true) }}"
+  actions:
+    - variables:
+        scenario: >-
+          {% if trigger.id != 'ouverture' %}{{ trigger.id }}
+          {% elif trigger.entity_id == 'binary_sensor.votre_porte_entree' %}porte_entree
+          {% elif trigger.entity_id == 'binary_sensor.votre_porte_garage' %}garage
+          {% elif states('sensor.votre_temperature_exterieure') | float(10) < 16 %}fenetre_froid
+          {% else %}fenetre_doux{% endif %}
+    - action: script.cozmo_reagir
+      data:
+        scenario: "{{ scenario | trim }}"
+        nom: "{{ noms.get(trigger.entity_id, 'Une ouverture') if trigger.id == 'ouverture_longue' else '' }}"
