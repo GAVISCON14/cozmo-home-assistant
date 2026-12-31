@@ -6,15 +6,16 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle et première version de l'Atelier. Les nouveautés des versions 0.6.0 et 0.7.0 (actions en parallèle, nouveaux spectacles, numéros tout prêts, écran de veille) n'ont encore été essayées que sur un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts et l'onglet Phrases n'ont encore été essayés qu'avec un robot simulé.
 
 ## Le panneau
 
-Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écran de Cozmo et son état. En dessous, quatre onglets :
+Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écran de Cozmo et son état. En dessous, cinq onglets :
 
 - **Jouer** : l'accès à l'Atelier, plus de trente spectacles rangés par thème et tous les numéros, à lancer d'un doigt ;
 - **Visages** : ses 25 expressions ;
 - **Parler** : lui faire dire ou écrire un texte ;
+- **Phrases** : tout ce qu'on peut lui dire à voix haute, et ce qui le fait réagir tout seul ;
 - **Conduire** : la caméra, les roues, le socle, réveiller et éteindre.
 
 Chaque icône répond : elle rebondit quand on la touche, reste entourée de jaune pendant que Cozmo joue, puis affiche ✓. Un ! rouge explique ce qui empêche la demande.
@@ -24,6 +25,29 @@ Chaque icône répond : elle rebondit quand on la touche, reste entourée de jau
   <img src="images/panneau-visages-parler.png" width="32%" alt="Les onglets Visages, avec les expressions de Cozmo, et Parler, pour lui faire dire ou écrire un texte">
   <img src="images/panneau-conduire.png" width="32%" alt="L'onglet Conduire : la place de la caméra, les flèches et les boutons du socle">
 </p>
+
+### Les phrases
+
+L'onglet **Phrases** montre les phrases que l'enceinte vocale connaît pour Cozmo et ce que chacune fait. ▶ en essaie une sans parler.
+
+**Nouvelle phrase** en ajoute une : écrivez ce que vous direz, puis choisissez un numéro de l'Atelier, un spectacle, un texte à dire, ou une automatisation ou un script de Home Assistant. La phrase devient une automatisation ordinaire, nommée « Cozmo – Phrase : … ». Si Speech-to-Phrase est installé, il est relancé tout seul pour l'apprendre, en moins d'une minute sur un Raspberry Pi 5.
+
+En dessous, la liste des automatisations qui font déjà bouger ou parler Cozmo, avec les événements qui les déclenchent.
+
+<p>
+  <img src="images/phrases-liste.png" width="32%" alt="Les phrases connues, ce que chacune fait, et un bouton pour les essayer">
+  <img src="images/phrases-creer.png" width="32%" alt="Une nouvelle phrase, « Cozmo fais la fête », liée au numéro « Disco »">
+  <img src="images/phrases-reactions.png" width="32%" alt="Les événements de la maison qui font réagir Cozmo, comme la fin du lave-linge ou la sonnette">
+</p>
+
+Quelques règles pour une phrase bien comprise :
+
+- au moins deux mots, sans chiffres : écrivez « dix », pas « 10 » ;
+- « Cozmo » est un nom rare, alors « robot » est accepté à sa place dans chaque phrase ;
+- une phrase déjà prise par une automatisation est refusée ;
+- un spectacle se joue par terre : sur son socle, Cozmo ne bouge pas.
+
+Seules les phrases créées ici se changent ou se suppriment ici. Les autres se modifient dans Home Assistant.
 
 ## L'Atelier
 
@@ -59,7 +83,9 @@ Sur son socle, après cinq minutes sans demande, Cozmo affiche tour à tour l'he
 
 De temps en temps, au hasard, il s'ennuie : il soupire, lève les yeux au ciel, tapote du bras, s'endort et se réveille en sursaut... Il ne quitte pas son socle, et ne bouge ni la tête ni le bras entre 20 h et 8 h. L'option `veille_ennui` arrête ces scènes.
 
-Pour lire ces deux valeurs, l'application utilise l'accès à Home Assistant accordé par le superviseur (`homeassistant_api`). Elle ne lit que ces deux entités et ne modifie rien.
+### L'accès à Home Assistant
+
+L'application utilise l'accès accordé par le superviseur (`homeassistant_api`). Elle lit la météo et la température de la veille, ainsi que vos automatisations et scripts pour l'onglet Phrases. Elle ne crée, ne change et ne supprime que ses propres phrases, relance Speech-to-Phrase après un changement, et n'envoie rien hors de la maison.
 
 ## Dans les automatisations
 
@@ -86,6 +112,8 @@ On peut demander quelque chose à Cozmo à voix haute, depuis une enceinte de la
 1. Dans Home Assistant, réglez un assistant vocal en français, avec la reconnaissance de la parole, et ajoutez-y l'enceinte.
 2. Copiez les scripts et l'automatisation `cozmo_commandes_vocales` de [`exemples/automatisations.yaml`](exemples/automatisations.yaml).
 3. Si vous utilisez Speech-to-Phrase, redémarrez-le pour qu'il apprenne les phrases.
+
+Vous pouvez aussi ajouter vos propres phrases dans l'onglet [Phrases](#les-phrases) du panneau.
 
 Dites le mot de réveil de l'enceinte, puis :
 

@@ -16,7 +16,7 @@ RUN mkdir -p /app \
  && grep -qx 'pycozmo==0.8.0' /app/companion/requirements.txt \
  && sed -i 's/^pycozmo==0.8.0$/pycozmo==0.9.0/' /app/companion/requirements.txt \
  && python3 -m venv /venv \
- && pip install --no-cache-dir -r /app/companion/requirements.txt opencv-python-headless==5.1.0.95
+ && pip install --no-cache-dir -r /app/companion/requirements.txt opencv-python-headless==5.1.0.95 websocket-client==1.9.2
 
 # Dessin 3D de l'Atelier.
 ARG THREE=0.170.0
@@ -30,7 +30,7 @@ RUN curl -fsSL "https://registry.npmjs.org/three/-/three-${THREE}.tgz" -o /tmp/t
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py veille.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py phrases.py veille.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 

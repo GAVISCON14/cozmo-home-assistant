@@ -19,6 +19,7 @@
   <button type="button" data-vue="jouer"><i>🎬</i>Jouer</button>
   <button type="button" data-vue="visages"><i>😀</i>Visages</button>
   <button type="button" data-vue="parler"><i>💬</i>Parler</button>
+  <button type="button" data-vue="phrases"><i>🎤</i>Phrases</button>
   <button type="button" data-vue="conduire"><i>🕹️</i>Conduire</button>
 </nav>
 <main>
@@ -31,6 +32,25 @@
   <section id="parler" hidden>
     <form id="dire"><label for="texte">🔊 Il le dit</label><div><input id="texte" maxlength="400" placeholder="Bonjour, je suis Cozmo"><button>Dire</button></div></form>
     <form id="ecrire"><label for="mots">✏️ Il l'écrit sur son écran</label><div><input id="mots" maxlength="200" placeholder="Coucou !"><button>Écrire</button></div></form>
+  </section>
+  <section id="phrases" hidden>
+    <button type="button" id="nouvelle" class="large">＋ Nouvelle phrase</button>
+    <form id="creation" hidden autocomplete="off">
+      <label for="phrase1">🎤 Quand je dis</label>
+      <div class="dites"><input id="phrase1" maxlength="80" placeholder="Cozmo fais le clown"><input id="phrase2" maxlength="80" aria-label="Autre façon de le dire" placeholder="Autre façon de le dire" hidden></div>
+      <button type="button" id="autre" class="lien">＋ Autre façon de le dire</button>
+      <p class="titre" id="titre-action">🤖 Alors</p>
+      <div id="sortes" class="sortes" role="group" aria-labelledby="titre-action"></div>
+      <div id="choix"></div>
+      <div class="fin"><button type="button" id="annuler" class="gris">Annuler</button><button>Garder</button></div>
+    </form>
+    <p id="apprend" class="apprend" role="status" hidden></p>
+    <h2>Ce que tu peux lui dire</h2>
+    <p class="note">Dis d'abord le mot de réveil de l'Echo. « Robot » marche aussi à la place de « Cozmo ». ▶ essaie la phrase sans parler.</p>
+    <ul id="liste-phrases" class="cartes"></ul>
+    <h2>Il réagit tout seul</h2>
+    <p class="note">Les automatisations de Home Assistant qui font déjà bouger ou parler Cozmo.</p>
+    <ul id="liste-reactions" class="cartes"></ul>
   </section>
   <section id="conduire" hidden>
     <div class="camera"><img id="camera" alt="Ce que voit Cozmo" hidden><p id="sanscamera">Pas d'image pour l'instant</p></div>

@@ -55,8 +55,8 @@ CHANGEMENTS["personality.py"] = list(PHRASES.items())
 CHANGEMENTS["robot.py"] = [
     (
         "        self._worker = threading.Thread(target=self._worker_loop,",
-        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .retour_socle import RetourSocle\n        from .veille import Veille\n\n"
-        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._retour = RetourSocle(self)\n        self._ecran.veille = Veille(self)\n"
+        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .phrases import Phrases\n        from .retour_socle import RetourSocle\n        from .veille import Veille\n\n"
+        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._phrases = Phrases(self)\n        self._retour = RetourSocle(self)\n        self._ecran.veille = Veille(self)\n"
         "        self._worker = threading.Thread(target=self._worker_loop,",
     ),
     (
@@ -78,6 +78,7 @@ CHANGEMENTS["robot.py"] = [
         '        if name == "sortir_socle":\n            self._retour.sortir()\n            return\n'
         '        if name.startswith("texte:"):\n            self._ecran.ecrire(name[6:])\n            return\n'
         '        if name.startswith("numero:"):\n            self._numeros.jouer(name[7:])\n            return\n'
+        '        if name.startswith("spectacle:"):\n            self._numeros.jouer(name[10:], [{"sorte": "animation", "animation": name[10:]}])\n            return\n'
         '        if name == "greet":\n',
     ),
     (
@@ -110,6 +111,8 @@ CHANGEMENTS["server.py"] = [
         '            if path == "/v1/catalog":\n',
         '            if path == "/v1/numeros":\n'
         '                self._send(*_json_bytes({"numeros": self.robot._numeros.liste(), "modeles": self.robot._numeros.modeles()}))\n                return\n'
+        '            if path == "/v1/phrases":\n'
+        '                self._send(*_json_bytes(self.robot._phrases.etat()))\n                return\n'
         '            if path == "/v1/catalog":\n',
     ),
     (
@@ -125,6 +128,13 @@ CHANGEMENTS["server.py"] = [
         '                essai = verifier(self._read_json())\n'
         '                self.robot.submit("numero", **essai)\n'
         '                self._send(*_json_bytes({"ok": True}))\n                return\n'
+        '            if path == "/v1/phrases":\n'
+        '                self._send(*_json_bytes({"ok": True, **self.robot._phrases.enregistrer(self._read_json())}))\n                return\n'
+        '            if path == "/v1/phrases/supprimer":\n'
+        '                self.robot._phrases.supprimer(self._read_json().get("id"))\n'
+        '                self._send(*_json_bytes({"ok": True}))\n                return\n'
+        '            if path == "/v1/phrases/essayer":\n'
+        '                self._send(*_json_bytes({"ok": True, "reponse": self.robot._phrases.essayer(self._read_json().get("phrase"))}))\n                return\n'
         '            if path == "/v1/audio":\n',
     ),
 ]
