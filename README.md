@@ -1,31 +1,62 @@
-# cozmo-home-assistant
+# Cozmo pour Home Assistant
 
-Application Home Assistant pour piloter un robot Cozmo et afficher des widgets sur son écran.
+Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il parle français, change d'expression, écrit sur son écran, joue des numéros que l'on construit avec des briques, et rentre tout seul sur son socle.
 
-> **État : essayée avec un vrai Cozmo en version 2458** : voix, visages, conduite, caméra et retour au socle.
-> Son écran montre des yeux animés, et du texte avec l'action `ha_cozmo.play` et le nom `texte:Coucou !`.
+![L'Atelier : à gauche un Cozmo en 3D, à droite les briques du numéro « Petite fête »](images/atelier.png)
 
-## Ce que fait l'application
+Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Son panneau permet de le faire parler en français, de changer son visage, de lancer des animations, de le conduire et de voir sa caméra.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales et retour au socle. L'Atelier, les yeux animés et le texte (version 0.5.0) n'ont encore été essayés que sur un robot simulé.
+
+## Le panneau
+
+Le panneau **Cozmo**, dans la barre latérale de Home Assistant, permet de le faire parler, d'écrire sur son écran, de changer son visage, de lancer ses animations d'origine, de le conduire et de voir sa caméra.
 
 ## L'Atelier
 
-Dans le panneau, l'Atelier sert à créer des numéros brique par brique : visage, voix, texte, lumières du dos, tête, bras, roues, animation, pause. Chaque brique attend la précédente, ou part en même temps si on le coche. Une automatisation lance un numéro avec l'action `ha_cozmo.play` et le nom `numero:Petite fête`. Les numéros restent sur la machine de Home Assistant.
+L'Atelier s'ouvre depuis le panneau. On y crée des humeurs, des danses ou des blagues en empilant de grosses briques, assez simples pour un enfant.
+
+1. Touchez une brique en bas : visage, parler, écrire, lumières, tête, bras, rouler, spectacle, attendre, sortir du socle, rentrer au socle.
+2. Réglez-la : le Cozmo en 3D montre tout de suite ce qu'elle fait.
+3. Entre deux briques, touchez « puis » pour qu'elles se jouent en même temps.
+4. **Regarder** joue le numéro à l'écran, **En vrai** le fait jouer par Cozmo, **Garder** l'enregistre.
+
+Le Cozmo en 3D donne une bonne idée du résultat, mais les distances, les vitesses et surtout les animations d'origine sont approximatives. Les numéros restent sur la machine de Home Assistant.
+
+Faites-le rouler par terre. Il s'arrête s'il voit un vide devant lui, mais il ne voit rien derrière. Sur son socle, il ne roule pas, sauf avec la brique « Sortir du socle ».
+
+## L'écran
+
+![Les yeux de Cozmo clignent, changent d'expression, puis un texte s'affiche](images/ecran.gif)
+
+Ses yeux clignent, regardent autour de lui et changent d'expression en douceur. Un texte court s'affiche en grand, un texte long défile, puis les yeux reviennent. Les émojis ne s'affichent pas.
+
+## Dans les automatisations
+
+Avec l'intégration `ha_cozmo` (voir l'installation), une automatisation ou un script peut lancer :
+
+| Pour | Action | Donnée |
+|---|---|---|
+| Jouer un numéro de l'Atelier | `ha_cozmo.play` | `name: "numero:Petite fête"` |
+| Écrire sur l'écran | `ha_cozmo.play` | `name: "texte:Coucou !"` |
+| Rentrer au socle, en sortir | `ha_cozmo.play` | `name: retour_socle` ou `sortir_socle` |
+| Parler | `ha_cozmo.speak` | `text: "Le repas est prêt !"` |
+| Changer de visage | `ha_cozmo.set_face` | `expression: happiness` |
+
+Le dossier [`exemples`](exemples) contient des scripts et des automatisations à copier, dont des commandes vocales. Remplacez `weather.votre_meteo`, `event.votre_sonnette` et `input_boolean.votre_lave_linge` par vos propres entités.
 
 ## Le retour au socle
 
-Cozmo revient de mémoire devant son socle, cherche l'étiquette (la batterie avec un éclair) avec sa caméra, corrige sa position, puis fait demi-tour et recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).
+Cozmo revient de mémoire devant son socle, cherche l'étiquette (la batterie avec un éclair) avec sa caméra, corrige sa position, puis fait demi-tour, lève le bras et recule jusqu'aux contacts. Il rentre sur demande, ou seul quand sa batterie est faible (options `retour_auto` et `tension_retour`).
 
-- S'il a été soulevé ou si la connexion a coupé, il a oublié où est son socle : il cherche alors l'étiquette autour de lui, en se déplaçant d'un mètre environ. L'étiquette doit être éclairée et visible.
-- Il ne voit pas les obstacles : laissez la zone autour du socle dégagée.
-- Ce retour n'a été essayé que sur un robot simulé.
-- Les roues n'ont pas encore été essayées sur un vrai Cozmo.
+- S'il a été soulevé ou si la connexion a coupé, il a oublié où est son socle : il cherche alors l'étiquette autour de lui, en se déplaçant d'un mètre environ. Il la reconnaît jusqu'à 60 cm environ, si elle est éclairée et visible.
+- Il ne voit pas les obstacles : laissez la zone autour du socle dégagée, et calez le socle contre un mur, car Cozmo pousse pour monter.
+- Un retour complet a réussi sur un vrai Cozmo. Le retour automatique sur batterie faible n'a pas encore été essayé en vrai.
 
 ## Ce qu'il faut
 
 - Home Assistant OS, sur un Raspberry Pi (aarch64) ou un PC (amd64) ;
-- un Wi-Fi libre pour Cozmo, différent de la connexion utilisée par Home Assistant ;
+- un Wi-Fi libre pour Cozmo, différent de la connexion utilisée par Home Assistant : le Wi-Fi intégré si la machine est en Ethernet, ou une clé USB ;
 - un robot Cozmo chargé.
 
 ## Installation
@@ -34,18 +65,14 @@ Faites d'abord une sauvegarde de Home Assistant.
 
 1. Dans la boutique d'applications de Home Assistant, ouvrez le menu des dépôts et ajoutez `https://github.com/GAVISCON14/cozmo-home-assistant`.
 2. Installez **Cozmo**. La première installation est longue, car l'application est construite sur place.
-3. Dans la configuration, saisissez le nom et le mot de passe Wi-Fi affichés par Cozmo, puis démarrez.
-4. Pour les actions `ha_cozmo` des exemples, installez aussi l'intégration [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) et donnez-lui l'adresse `http://172.30.32.1:8790`.
+3. Dans la configuration, saisissez le nom et le mot de passe Wi-Fi affichés par Cozmo (levez puis baissez son bras pour les voir). Avec une clé USB, indiquez aussi son interface. Puis démarrez : au premier démarrage, l'application télécharge la voix et les animations.
+4. Pour les automatisations, installez aussi l'intégration [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) et donnez-lui l'adresse `http://172.30.32.1:8790`.
 
 Le mot de passe de Cozmo se saisit uniquement dans Home Assistant. Ne l'écrivez jamais dans ce dépôt, qui est public.
 
-## Exemples
-
-Le dossier [`exemples`](exemples) contient des scripts et des automatisations à copier dans Home Assistant. Remplacez `weather.votre_meteo`, `event.votre_sonnette` et `input_boolean.votre_lave_linge` par vos propres entités.
-
 ## Origine et licence
 
-L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
+L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). Le Cozmo en 3D est dessiné avec [three.js](https://threejs.org), sous licence MIT. La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
 
 Les animations d'origine appartiennent à leurs ayants droit. Elles ne sont pas dans ce dépôt : l'application les télécharge au premier démarrage depuis une [archive tierce](https://github.com/cristobalraya/cozmo-archive).
 
