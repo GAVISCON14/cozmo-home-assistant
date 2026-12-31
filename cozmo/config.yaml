@@ -1,5 +1,5 @@
 name: Cozmo
-version: "0.9.0"
+version: "0.10.0"
 slug: cozmo
 description: Relie le robot Cozmo à Home Assistant par le Wi-Fi intégré de la machine ou une clé USB Wi-Fi.
 url: https://github.com/GAVISCON14/cozmo-home-assistant
@@ -28,12 +28,6 @@ options:
   vitesse_voix: 0.9
   retour_auto: true
   tension_retour: 3.6
-  veille: true
-  veille_minutes: 5
-  veille_ennui: true
-  veille_meteo: ""
-  veille_temperature: ""
-  veille_piece: Salon
   essai_sans_robot: false
 schema:
   ssid: str
@@ -44,10 +38,4 @@ schema:
   vitesse_voix: float(0.6,1.4)
   retour_auto: bool
   tension_retour: float(3.5,3.8)
-  veille: bool
-  veille_minutes: int(1,120)
-  veille_ennui: bool
-  veille_meteo: str?
-  veille_temperature: str?
-  veille_piece: str?
   essai_sans_robot: bool

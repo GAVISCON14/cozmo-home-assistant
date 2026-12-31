@@ -1,8 +1,9 @@
 """Phrases dites à l'enceinte vocale, et automatisations qui font réagir Cozmo.
 
 Tout reste dans Home Assistant : une phrase créée ici est une automatisation ordinaire, que l'on
-retrouve et que l'on peut changer dans Home Assistant. L'application ne modifie ou ne supprime que
-les siennes, reconnaissables à leur identifiant. Après chaque changement, elle relance
+retrouve et que l'on peut changer dans Home Assistant. L'application ne supprime que les siennes,
+reconnaissables à leur identifiant. Dans les autres, elle coupe ou remet seulement ce que fait Cozmo,
+avec le « enabled » de Home Assistant : le reste de l'automatisation continue. Après chaque changement, elle relance
 Speech-to-Phrase, qui n'apprend les phrases qu'à son démarrage.
 """
 from __future__ import annotations
@@ -16,6 +17,7 @@ import time
 import urllib.error
 import urllib.request
 
+from .details import TOUCHE, Lecteur
 from .numeros import ANIMATIONS
 
 log = logging.getLogger("ha_cozmo.phrases")
@@ -28,7 +30,6 @@ APPRENTISSAGE_S = 45.0   # mesuré sur un Raspberry Pi 5 : 34 s
 REGROUPER_S = 3.0        # plusieurs changements de suite : un seul apprentissage
 PHRASES_MAX = 60
 COZMO = re.compile(r"\b(cosmo|cozmo)\b", re.I)
-TOUCHE = re.compile(r"\bha_cozmo\.|\b[a-z_]+\.cozmo(_|\b)")
 SORTES = ("numero", "spectacle", "dire", "automation", "script")
 ACCENTS = {"poele": "poêle", "recuperateur": "récupérateur", "allume": "allumé", "fenetre": "fenêtre", "entree": "entrée",
            "a": "à", "arrivee": "arrivée", "depart": "départ", "reveil": "réveil", "lumiere": "lumière", "termine": "terminé"}
@@ -90,6 +91,23 @@ def _parcourir(x):
     elif isinstance(x, list):
         for v in x:
             yield from _parcourir(v)
+
+
+def gestes(sequence, scripts) -> tuple:
+    """(actions de Cozmo, les autres) : seules les actions qui appellent un service comptent."""
+    siens, autres = [], []
+    for a in _parcourir(sequence):
+        service = a.get("action") or a.get("service")
+        if isinstance(service, str):
+            texte = json.dumps(a, ensure_ascii=False)
+            (siens if TOUCHE.search(texte) or any(x in texte for x in scripts) else autres).append(a)
+        elif "event" in a or "scene" in a or ("device_id" in a and "type" in a and "domain" in a):
+            autres.append(a)
+    return siens, autres
+
+
+def _coupe(x) -> bool:
+    return x.get("enabled") is False
 
 
 def _cibles(action) -> list:
@@ -257,6 +275,7 @@ class Phrases:
         """Tout ce que montre l'onglet Phrases."""
         tout = self.ha.lire()
         scripts = {e for e, c in tout["configs"].items() if e.startswith("script.") and TOUCHE.search(json.dumps(c))}
+        lecteur = Lecteur(tout, self._briques)
         phrases, reactions, possibles = [], [], {"automation": [], "script": []}
         for entite, c, etat in self._automatisations(tout):
             ident, texte = str(c.get("id") or ""), json.dumps(c, ensure_ascii=False)
@@ -268,17 +287,25 @@ class Phrases:
             if not mienne and not TOUCHE.search(texte) and not any(s in texte for s in scripts):
                 continue
             nom, active = _titre(self._nom(tout, entite)), etat.get("state") == "on"
-            autres = []
+            autres, phrases_ici = [], []
             for t in declencheurs:
                 if (t.get("trigger") or t.get("platform")) != "conversation":
                     autres.append(t)
                     continue
                 dites = list(dict.fromkeys(variantes(m)[0] for m in liste(t.get("command"))))
                 action = lire_action(suite, str(t.get("id") or ""))
+                phrases_ici.append(dites)
                 phrases.append({"id": ident if mienne else "", "phrases": dites, "active": active, "source": nom,
-                                "action": self._dire_action(tout, action, suite)})
-            if autres:
-                reactions.append({"nom": nom, "active": active, "description": c.get("description") or "", "quand": self._quand(tout, autres, suite)})
+                                "action": self._dire_action(tout, action, suite),
+                                "fait": lecteur.etapes(suite, {"trigger": [{"id": str(t.get("id") or "")}]})})
+            siens, reste = gestes(suite, scripts)
+            lecteur.coupees = bool(siens) and all(map(_coupe, siens))  # Cozmo est coupé : dire quand même ce qu'il ferait
+            if autres and siens:
+                # Un événement ne se coupe seul que si l'automatisation ne sert qu'à Cozmo.
+                reactions.append({"id": ident, "nom": nom, "active": active, "description": c.get("description") or "",
+                                  "cozmo": not all(map(_coupe, siens)), "seul": not reste and len(phrases_ici) == 0,
+                                  "quand": self._quand(tout, autres, suite, lecteur)})
+            lecteur.coupees = False
         for entite, c in tout["configs"].items():
             if entite.startswith("script.") and not any(isinstance(f, dict) and f.get("required") for f in (c.get("fields") or {}).values()):
                 possibles["script"].append({"id": entite, "nom": self._nom(tout, entite)})
@@ -287,29 +314,66 @@ class Phrases:
         phrases.sort(key=lambda p: (not p["id"], p["phrases"][0].casefold() if p["phrases"] else ""))
         return {"phrases": phrases, "reactions": reactions, "possibles": possibles, "apprentissage": self._apprentissage()}
 
-    def _quand(self, tout, declencheurs, suite) -> list:
-        """Une ligne par événement, avec ce que Cozmo écrit quand un script le range par scénario."""
-        textes = {}
-        for a in _parcourir(suite):
-            c = tout["configs"].get(str(a.get("action") or a.get("service") or "")) or {}
-            r = (c.get("variables") or {}).get("reactions") if isinstance(c.get("variables"), dict) else None
-            if isinstance(r, dict):
-                textes = {k: v.get("texte", "") for k, v in r.items() if isinstance(v, dict)}
+    def _briques(self, nom):
+        n = self.session._numeros
+        return next((x["briques"] for x in [*n.liste(), *n.modeles()] if x["nom"].casefold() == nom.casefold()), None)
+
+    def _quand(self, tout, declencheurs, suite, lecteur) -> list:
+        """Une ligne par événement, avec le détail de ce que fait Cozmo, et de chaque cas s'il y en a."""
         lignes = {}
         for t in declencheurs:
-            ident = str(t.get("id") or "")
-            if t.get("alias"):
-                nom = t["alias"]
-            elif ident and not ident.isdigit() and "." not in ident:
-                nom = _joli(ident)
+            nom, env = self._evenement(tout, t), {"trigger": [{"id": str(t.get("id") or "")}]}
+            ligne = lignes.setdefault(nom, {"nom": nom, "actif": False, "cas": []})
+            ligne["actif"] = ligne["actif"] or not _coupe(t)
+            for titre, reglages in lecteur.cas(suite, env) or [("", env)]:
+                cas = {"nom": _joli(titre) if titre else "", "fait": lecteur.etapes(suite, reglages)}
+                if cas not in ligne["cas"]:
+                    ligne["cas"].append(cas)
+        return list(lignes.values())
+
+    def _evenement(self, tout, t) -> str:
+        """Le nom d'un déclencheur ; ceux du même nom ne font qu'un événement."""
+        ident = str(t.get("id") or "")
+        if t.get("alias"):
+            return str(t["alias"])
+        if ident and not ident.isdigit() and "." not in ident:
+            return _joli(ident)
+        entites = _cibles(t)
+        nom = ", ".join(self._nom(tout, e) for e in entites[:2]) or {"time": f"À {t.get('at')}", "sun": "Lever ou coucher du soleil"}.get(
+            str(t.get("trigger") or t.get("platform")), "Un événement de la maison")
+        if entites and isinstance(t.get("to"), str):
+            nom += " : " + {"on": "activé", "off": "arrêté"}.get(t["to"], t["to"])
+        return nom
+
+    def couper(self, ident, actif, evenement=None) -> None:
+        """Coupe ou remet ce que fait Cozmo, pour toute l'automatisation ou pour un seul événement."""
+        ident = str(ident or "")
+        if not re.fullmatch(r"[\w-]+", ident):
+            raise ValueError("cette automatisation se change dans Home Assistant")
+        with self._verrou:
+            tout = self.ha.lire()
+            scripts = {e for e, c in tout["configs"].items() if e.startswith("script.") and TOUCHE.search(json.dumps(c))}
+            # La version enregistrée, et non celle en mémoire : c'est elle que l'on réécrit.
+            c = self.ha.appeler(f"config/automation/config/{ident}", methode="GET")
+            if not isinstance(c, dict):
+                raise ValueError("cette automatisation n'existe plus")
+            declencheurs = [t for t in liste(c.get("triggers") or c.get("trigger")) if isinstance(t, dict)]
+            siens, reste = gestes(c.get("actions") or c.get("action") or [], scripts)
+            if evenement is None:
+                cibles = siens
+            elif reste or any((t.get("trigger") or t.get("platform")) == "conversation" for t in declencheurs):
+                raise ValueError("cette automatisation ne sert pas qu'à Cozmo")
             else:
-                entites = _cibles(t)
-                nom = ", ".join(self._nom(tout, e) for e in entites[:2]) or {"time": f"À {t.get('at')}", "sun": "Lever ou coucher du soleil"}.get(
-                    str(t.get("trigger") or t.get("platform")), "Un événement de la maison")
-                if entites and isinstance(t.get("to"), str):
-                    nom += " : " + {"on": "activé", "off": "arrêté"}.get(t["to"], t["to"])
-            lignes.setdefault(nom, textes.get(ident, ""))
-        return [{"nom": n, "ecrit": e} for n, e in lignes.items()]
+                cibles = [t for t in declencheurs if self._evenement(tout, t) == evenement]
+            if not cibles:
+                raise ValueError("cette automatisation a changé, rouvre la page")
+            for x in cibles:
+                if actif:
+                    x.pop("enabled", None)
+                else:
+                    x["enabled"] = False
+            self.ha.appeler(f"config/automation/config/{ident}", {k: v for k, v in c.items() if k != "id"})
+        log.info("Réactions « %s », %s : Cozmo %s", c.get("alias"), evenement or "tout", "réagit" if actif else "ne réagit plus")
 
     # --- créer, changer, supprimer ---
 

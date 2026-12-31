@@ -23,24 +23,6 @@ configuration:
   tension_retour:
     name: Tension de retour
     description: Tension de batterie, en volts, sous laquelle il rentre. 3.6 pour commencer.
-  veille:
-    name: Écran de veille
-    description: Au repos sur son socle, Cozmo affiche l'heure, la date, la météo et une température.
-  veille_minutes:
-    name: Délai de la veille
-    description: Minutes sans rien demander à Cozmo avant que l'écran de veille apparaisse.
-  veille_ennui:
-    name: S'ennuyer pendant la veille
-    description: De temps en temps, il soupire, lève les yeux au ciel ou tapote du bras, sans quitter son socle. Sans bouger entre 20 h et 8 h.
-  veille_meteo:
-    name: Météo de la veille
-    description: Entité météo à afficher, par exemple weather.votre_meteo. Vide pour ne pas l'afficher.
-  veille_temperature:
-    name: Température de la veille
-    description: Capteur de température à afficher, par exemple sensor.votre_salon. Vide pour ne pas l'afficher.
-  veille_piece:
-    name: Nom de la pièce
-    description: Écrit au-dessus de la température, 14 lettres au plus.
   essai_sans_robot:
     name: Essai sans robot
     description: Démarre l'application sans se connecter à Cozmo.

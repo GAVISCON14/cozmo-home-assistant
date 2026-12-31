@@ -27,6 +27,11 @@ IMAGE_S = 1 / 15                # une image calculée toutes les deux trames suf
 EXPRESSION_S = 0.35             # passage d'une expression à une autre
 REGARD_S = 0.12                 # un coup d'œil est rapide
 CLIGNE_S = 0.28
+BOUCHE_S = 0.2                  # le temps que sa bouche apparaisse
+BOUCHE_RESTE_S = 0.35           # elle reste un peu après le dernier mot
+# Le coin des lèvres : vers le haut quand il est content, vers le bas quand il ne l'est pas.
+SOURIRES = {**dict.fromkeys(("happiness", "excitement", "amazement"), 1.0), **dict.fromkeys(("neutral", "surprise", "pleading"), 0.45),
+            **dict.fromkeys(("confusion", "skepticism", "boredom", "tiredness", "asleep", "embarrassment"), 0.0)}
 CALMES = ("asleep",)            # yeux fermés : ni regard ni clignement
 TAILLES_UNE, TAILLES_DEUX = (46, 40, 34, 30, 26, 24), (26, 23, 20)
 TAILLE_DEFILE, DEFILE_PX_S = 40, 55.0
@@ -86,6 +91,32 @@ def nettoyer(texte) -> str:
     return re.sub(r" (?=[!?:;%€»])", "\u00a0", propre)  # le signe reste avec son mot
 
 
+def _niveau(son) -> float:
+    """Force moyenne d'une trame de son, de 0 à 1. Le robot reçoit du µ-law : c'est déjà une échelle d'oreille."""
+    echantillons = bytes(getattr(son, "samples", b"") or b"")[::8]
+    return sum((e - 1) & 0x7F if e else 0 for e in echantillons) / (127 * len(echantillons)) if echantillons else 0.0
+
+
+def _avec_bouche(image, visible, ouverte, sourire):
+    """Les yeux remontent et rapetissent un peu, la bouche se dessine dessous."""
+    l, h = round(LARGEUR * (1 - 0.18 * visible)), round(HAUTEUR * (1 - 0.3 * visible))
+    sortie = Image.new("1", (LARGEUR, HAUTEUR))
+    sortie.paste(image.convert("1").resize((l, h), Image.NEAREST), ((LARGEUR - l) // 2, -round(2 * visible)))
+    demi, milieu = (21 - 5 * ouverte) * visible, 51 - 2 * sourire
+    haut, bas = [], []
+    for i in range(-10, 11):
+        u = i / 10
+        y = milieu + sourire * 5 * (1 - 2 * u * u)
+        creux = 1 - u * u
+        haut.append((64 + demi * u, y - 2 - (3 * ouverte) * creux))
+        bas.append((64 + demi * u, y + 2 + (8 * ouverte) * creux))
+    d = ImageDraw.Draw(sortie)
+    d.polygon(haut + bas[::-1], fill=1)
+    if ouverte > 0.35:  # le dedans de la bouche
+        d.polygon([(64 + (x - 64) * 0.7, y + 4) for x, y in haut[3:-3]] + [(64 + (x - 64) * 0.7, y - 3) for x, y in bas[3:-3][::-1]], fill=0)
+    return sortie
+
+
 class Ecran:
     def __init__(self, horloge=time.monotonic, hasard=None) -> None:
         self._horloge = horloge
@@ -106,6 +137,11 @@ class Ecran:
         self._cle = None
         self._paquet = None
         self._panne = False
+        self._bouche = 0.0      # 0 : cachée, 1 : bien visible
+        self._levres = 0.0      # 0 : fermées, 1 : grandes ouvertes
+        self._sourire = 0.45
+        self._pic = 0.3
+        self._parlait = self._avant = -10.0
         self.veille = None      # écran de repos (veille.py)
 
     # Commandes
@@ -189,9 +225,11 @@ class Ecran:
     def _yeux(self, t):
         params = self._melange(t)
         (dx, dy), ouvert = self._vivre(t)
+        self._articuler(t)
         if getattr(self._ctl, "playing_audio", False):
             ouvert *= 1 + 0.10 * math.sin(t * 17)  # ses yeux bougent quand il parle
-        cle = tuple(round(p, 2) for p in params) + (round(dx), round(dy), round(ouvert, 2))
+        bouche = (round(self._bouche, 1), round(self._levres, 1), round(self._sourire, 1)) if self._bouche > 0.05 else None
+        cle = tuple(round(p, 2) for p in params) + (round(dx), round(dy), round(ouvert, 2), bouche)
         if cle == self._cle:
             return None
         visage = procedural_face.ProceduralFace(params)
@@ -199,7 +237,27 @@ class Ecran:
         visage.center_y += dy
         for oeil in visage.eyes:
             oeil.scale_y *= ouvert
-        return cle, visage.render()
+        image = visage.render()
+        return cle, _avec_bouche(image, *bouche) if bouche else image
+
+    def _articuler(self, t) -> None:
+        """Ouvre la bouche selon la force du son en cours d'envoi."""
+        choix = getattr(self.veille, "r", {}).get("bouche", "parle")
+        parle = getattr(self._ctl, "playing_audio", False)
+        if t - self._avant > 0.5:
+            self._bouche = 1.0 if choix == "toujours" else 0.0  # autre chose était affiché
+        dt, self._avant = min(0.2, max(0.0, t - self._avant)), t
+        niveau = _niveau(getattr(self._ctl, "trame_son", None)) if parle else 0.0
+        if parle:
+            self._parlait = t
+        # Le plus fort de la phrase sert de repère : le volume ne change rien.
+        self._pic = max(0.3, niveau, self._pic - 0.05 * dt)
+        vise = max(0.0, min(1.0, (niveau / self._pic - 0.55) / 0.4))
+        self._levres += (vise - self._levres) * min(1.0, dt * 14)
+        visible = choix == "toujours" or (choix == "parle" and t - self._parlait < BOUCHE_RESTE_S)
+        pas = dt / BOUCHE_S
+        self._bouche = min(1.0, self._bouche + pas) if visible else max(0.0, self._bouche - pas)
+        self._sourire += (SOURIRES.get(self._nom, -0.8) - self._sourire) * min(1.0, dt * 8)
 
     def _lettres(self, t):
         image, defile, debut, _ = self._texte

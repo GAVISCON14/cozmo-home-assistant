@@ -70,7 +70,7 @@ CHANGEMENTS["robot.py"] = [
     (
         '            "stop": self._do_stop,\n',
         '            "stop": self._do_stop,\n            "retour_socle": self._retour.rentrer,\n'
-        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n            "numero": self._numeros.jouer,\n            "ennui": self._ecran.veille.s_ennuyer,\n',
+        '            "sortir_socle": self._retour.sortir,\n            "texte": self._ecran.ecrire,\n            "numero": self._numeros.jouer,\n            "ennui": self._ecran.veille.s_ennuyer,\n            "mouvement": self._ecran.veille.bouger,\n',
     ),
     (
         '        if name == "greet":\n',
@@ -108,9 +108,15 @@ CHANGEMENTS["robot.py"] = [
 # Atelier (numeros.py) : lire, enregistrer et supprimer les numéros.
 CHANGEMENTS["server.py"] = [
     (
+        '        elif target.suffix == ".css":\n',
+        '        elif target.suffix == ".gif":\n            ctype = "image/gif"\n        elif target.suffix == ".css":\n',
+    ),
+    (
         '            if path == "/v1/catalog":\n',
         '            if path == "/v1/numeros":\n'
         '                self._send(*_json_bytes({"numeros": self.robot._numeros.liste(), "modeles": self.robot._numeros.modeles()}))\n                return\n'
+        '            if path == "/v1/veille":\n'
+        '                self._send(*_json_bytes(self.robot._ecran.veille.etat()))\n                return\n'
         '            if path == "/v1/phrases":\n'
         '                self._send(*_json_bytes(self.robot._phrases.etat()))\n                return\n'
         '            if path == "/v1/catalog":\n',
@@ -130,6 +136,16 @@ CHANGEMENTS["server.py"] = [
         '                self._send(*_json_bytes({"ok": True}))\n                return\n'
         '            if path == "/v1/phrases":\n'
         '                self._send(*_json_bytes({"ok": True, **self.robot._phrases.enregistrer(self._read_json())}))\n                return\n'
+        '            if path == "/v1/reactions":\n'
+        '                corps = self._read_json()\n'
+        '                self.robot._phrases.couper(corps.get("id"), bool(corps.get("actif")), corps.get("evenement"))\n'
+        '                self._send(*_json_bytes({"ok": True}))\n                return\n'
+        '            if path == "/v1/veille":\n'
+        '                self._send(*_json_bytes(self.robot._ecran.veille.regler(self._read_json())))\n                return\n'
+        '            if path == "/v1/veille/essayer":\n'
+        '                corps = self._read_json()\n'
+        '                self.robot._ecran.veille.essayer(str(corps.get("humeur") or ""), str(corps.get("mouvement") or ""))\n'
+        '                self._send(*_json_bytes({"ok": True}))\n                return\n'
         '            if path == "/v1/phrases/supprimer":\n'
         '                self.robot._phrases.supprimer(self._read_json().get("id"))\n'
         '                self._send(*_json_bytes({"ok": True}))\n                return\n'
@@ -151,6 +167,9 @@ CHANGEMENTS[Path(pycozmo.__file__).with_name("client.py")] = [(
 CHANGEMENTS[Path(pycozmo.__file__).with_name("anim_controller.py")] = [(
     "        timer = util.FPSTimer(robot.FRAME_RATE)\n",
     "        from companion.cadence import Cadence\n\n        timer = Cadence(self)\n",
+), (
+    "            audio_pkt, image_pkt, pkts = self.queue.get()\n",
+    "            audio_pkt, image_pkt, pkts = self.queue.get()\n            self.trame_son = audio_pkt  # sa bouche suit le son (ecran.py)\n",
 )]
 
 for nom, remplacements in CHANGEMENTS.items():
@@ -170,4 +189,10 @@ for expression in vars(pycozmo.expressions).values():
     if isinstance(expression, type) and issubclass(expression, pycozmo.procedural_face.ProceduralFace):
         VISAGES[expression.__name__.lower()] = base64.b64encode(expression().render().tobytes()).decode()
 (RACINE / "static" / "visages.json").write_text(json.dumps(VISAGES), encoding="utf-8")
+# Les humeurs du panneau : l'écran de Cozmo, filmé sans lui.
+import subprocess  # noqa: E402
+import sys  # noqa: E402
+
+subprocess.run([sys.executable, "-c", "import pathlib; from companion.humeurs import apercus; apercus(pathlib.Path('companion/static/humeurs'))"],
+               cwd=RACINE.parent, check=True)
 print("Compagnon adapté.")

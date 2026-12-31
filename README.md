@@ -6,13 +6,13 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts et l'onglet Phrases n'ont encore été essayés qu'avec un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts, les humeurs, les petits mouvements et la bouche n'ont encore été essayés qu'avec un robot simulé.
 
 ## Le panneau
 
 Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écran de Cozmo et son état. En dessous, cinq onglets :
 
-- **Jouer** : l'accès à l'Atelier, plus de trente spectacles rangés par thème et tous les numéros, à lancer d'un doigt ;
+- **Jouer** : l'accès à l'Atelier et aux réglages de l'écran de veille, plus de trente spectacles rangés par thème et tous les numéros, à lancer d'un doigt ;
 - **Visages** : ses 25 expressions ;
 - **Parler** : lui faire dire ou écrire un texte ;
 - **Phrases** : tout ce qu'on peut lui dire à voix haute, et ce qui le fait réagir tout seul ;
@@ -32,7 +32,14 @@ L'onglet **Phrases** montre les phrases que l'enceinte vocale connaît pour Cozm
 
 **Nouvelle phrase** en ajoute une : écrivez ce que vous direz, puis choisissez un numéro de l'Atelier, un spectacle, un texte à dire, ou une automatisation ou un script de Home Assistant. La phrase devient une automatisation ordinaire, nommée « Cozmo – Phrase : … ». Si Speech-to-Phrase est installé, il est relancé tout seul pour l'apprendre, en moins d'une minute sur un Raspberry Pi 5.
 
-En dessous, la liste des automatisations qui font déjà bouger ou parler Cozmo, avec les événements qui les déclenchent.
+En dessous, la liste des automatisations qui font déjà bouger ou parler Cozmo, avec les événements qui les déclenchent. Un interrupteur coupe ou remet **ce que fait Cozmo**, sans arrêter le reste de l'automatisation :
+
+- celui de l'automatisation désactive seulement les actions de Cozmo ;
+- celui d'un événement, comme « Lave-linge », n'existe que si l'automatisation ne sert qu'à Cozmo.
+
+Sous chaque phrase et chaque événement, **Ce qu'il fait** montre le détail : son visage, ses lumières, ce qu'il écrit, ce qu'il dit et son spectacle. Quand un texte est choisi au hasard, tous les choix sont affichés.
+
+Couper Cozmo, c'est l'option « Désactiver » de l'éditeur de Home Assistant : le changement s'y voit et s'y annule aussi.
 
 <p>
   <img src="images/phrases-liste.png" width="32%" alt="Les phrases connues, ce que chacune fait, et un bouton pour les essayer">
@@ -75,17 +82,36 @@ Faites-le rouler par terre. Il s'arrête s'il voit un vide devant lui, mais il n
 
 Ses yeux clignent, regardent autour de lui et changent d'expression en douceur. Un texte court s'affiche en grand, un texte long défile, puis les yeux reviennent. Les émojis ne s'affichent pas.
 
+Un vrai Cozmo n'a pas de bouche. L'application lui en dessine une quand il parle : elle s'ouvre selon la force de sa voix, sourit ou fait la moue selon son visage. Dans l'onglet **Parler**, choisissez « Quand il parle », « Tout le temps » ou « Jamais ».
+
+![Cozmo parle : content, normal puis fâché, sa bouche suit sa voix](images/bouche.gif)
+
 ### L'écran de veille
 
 ![L'heure, la date, la météo et la température du salon défilent, puis les yeux reviennent](images/veille.gif)
 
-Sur son socle, après cinq minutes sans demande, Cozmo affiche tour à tour l'heure, la date, la météo et la température d'une pièce. Ses yeux reviennent dès qu'on lui demande quelque chose. Dans la configuration, indiquez une entité météo (`veille_meteo`) et un capteur (`veille_temperature`) ; le délai et le nom de la pièce se règlent aussi.
+Sur son socle, après cinq minutes sans demande, Cozmo affiche tour à tour l'heure, la date, la météo et la température d'une pièce. Ses yeux reviennent dès qu'on lui demande quelque chose.
 
-De temps en temps, au hasard, il s'ennuie : il soupire, lève les yeux au ciel, tapote du bras, s'endort et se réveille en sursaut... Il ne quitte pas son socle, et ne bouge ni la tête ni le bras entre 20 h et 8 h. L'option `veille_ennui` arrête ces scènes.
+De temps en temps, au hasard, il s'ennuie. Seize humeurs sont proposées, chacune avec son dessin animé : il soupire, râle, s'endort, compte les moutons, joue tout seul, suit une mouche, chantonne... Cochez celles que vous voulez, il en prend une au hasard à chaque fois.
+
+Il peut parler en même temps : « Il y a quelqu'un ? », « Je gagne toujours, contre moi ! »... Chaque phrase se coupe ou se remet, et vous pouvez ajouter les vôtres. Il parle de temps en temps ou à chaque fois.
+
+Entre deux humeurs, il fait de petits mouvements pendant que l'heure ou la météo reste affichée : il fait oui, regarde en l'air, s'étire, bat la mesure... Dix mouvements se cochent un par un, et deux interrupteurs disent si sa tête et son bras ont le droit de bouger, humeurs comprises.
+
+Il ne quitte pas son socle. Pendant les heures calmes, de 20 h à 8 h au départ, il ne parle pas et ne bouge ni la tête ni le bras.
+
+Tout se règle dans le panneau, onglet **Jouer**, puis **L'écran de veille** : les écrans affichés, l'entité météo, le capteur et le nom de la pièce, le délai, la hauteur de la tête, l'ennui, son rythme et les heures calmes. **Essayer**, sous chaque humeur, la joue aussitôt sur Cozmo. Chaque changement s'applique aussitôt, avec un aperçu ; **Montrer sur Cozmo** lance la veille sans attendre. Au départ, il n'y a ni météo ni température : choisissez-les ici.
+
+<p>
+  <img src="images/veille-reglages.png" width="32%" alt="Les réglages de l'écran de veille : l'aperçu, les écrans affichés, la météo et la température">
+  <img src="images/veille-humeurs.png" width="32%" alt="Les humeurs de l'ennui, en petits dessins animés à cocher, avec un bouton pour les essayer">
+  <img src="images/veille-paroles.png" width="32%" alt="Les phrases qu'il dit quand il s'ennuie, avec un interrupteur chacune, et une phrase ajoutée">
+  <img src="images/veille-mouvements.png" width="32%" alt="Les petits mouvements de tête et de bras à cocher, montrés sur un Cozmo de profil">
+</p>
 
 ### L'accès à Home Assistant
 
-L'application utilise l'accès accordé par le superviseur (`homeassistant_api`). Elle lit la météo et la température de la veille, ainsi que vos automatisations et scripts pour l'onglet Phrases. Elle ne crée, ne change et ne supprime que ses propres phrases, relance Speech-to-Phrase après un changement, et n'envoie rien hors de la maison.
+L'application utilise l'accès accordé par le superviseur (`homeassistant_api`). Elle lit la météo et la température de la veille, ainsi que vos automatisations et scripts pour l'onglet Phrases. Elle crée, change et supprime ses propres phrases. Dans vos autres automatisations, elle ne touche qu'à l'état activé ou désactivé des actions ou des déclencheurs de Cozmo, quand vous utilisez un interrupteur. Elle relance Speech-to-Phrase après un changement, et n'envoie rien hors de la maison.
 
 ## Dans les automatisations
 
