@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier de Cozmo</title>
+<link rel="stylesheet" href="atelier.css">
+</head>
+<body>
+<header class="barre">
+  <a id="retour" href="index.html" aria-label="Retour">←</a>
+  <h1 id="titre">L'Atelier de Cozmo</h1>
+  <p id="etat" role="status"></p>
+</header>
+<main>
+  <div class="gauche">
+    <div id="scene"><p class="bulle" hidden></p></div>
+    <div class="lecture" id="lecture" hidden>
+      <button type="button" id="regarder" class="gros vert">▶ Regarder</button>
+      <button type="button" id="vrai" class="gros bleu">🤖 En vrai</button>
+      <button type="button" id="stop" class="gros rouge">■ Stop</button>
+    </div>
+  </div>
+  <section id="vue-liste" class="droite">
+    <button type="button" id="nouveau" class="gros vert large">+ Inventer un numéro</button>
+    <ul id="liste"></ul>
+    <p class="note">Dans une automatisation, choisis l'action « Cozmo – Joue un numéro » et écris son nom.</p>
+  </section>
+  <section id="vue-edition" class="droite" hidden>
+    <div class="nom"><input id="nom" maxlength="40" aria-label="Nom du numéro" placeholder="Donne-lui un nom"><button type="button" id="enregistrer" class="gros vert">Garder</button></div>
+    <p id="message" role="alert"></p>
+    <ol id="pile"></ol>
+    <p id="vide" class="note">Touche une brique en bas pour commencer.</p>
+    <div class="fois"><span>Jouer</span><button type="button" id="moins" aria-label="Une fois de moins">−</button><output id="fois">1 fois</output><button type="button" id="plus" aria-label="Une fois de plus">+</button></div>
+    <button type="button" id="jeter" class="discret">Jeter ce numéro</button>
+  </section>
+</main>
+<nav id="palette" aria-label="Ajouter une brique" hidden></nav>
+<script type="module" src="atelier.js"></script>
+</body>
+</html>

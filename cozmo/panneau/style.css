@@ -14,3 +14,5 @@ button{font:inherit;padding:10px;min-height:44px;border:0;border-radius:8px;back
 button:focus-visible,input:focus-visible{outline:3px solid var(--texte);outline-offset:2px}
 .stop{background:#b3261e;color:#fff}
 img{width:100%;border-radius:8px}
+.bouton{display:inline-block;padding:10px 16px;min-height:44px;border-radius:8px;background:var(--action);color:var(--sur);text-decoration:none}
+button:disabled{opacity:.4;cursor:default}
