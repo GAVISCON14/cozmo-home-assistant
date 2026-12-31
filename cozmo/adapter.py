@@ -95,6 +95,12 @@ CHANGEMENTS[Path(pycozmo.__file__).with_name("client.py")] = [(
     "robot.LiftPosition(angle=util.Angle(radians=pkt.lift_height_mm))",
 )]
 
+# Envoi au rythme du robot, sinon son tampon déborde et coupe les phrases (voir cadence.py).
+CHANGEMENTS[Path(pycozmo.__file__).with_name("anim_controller.py")] = [(
+    "        timer = util.FPSTimer(robot.FRAME_RATE)\n",
+    "        from companion.cadence import Cadence\n\n        timer = Cadence(self)\n",
+)]
+
 for nom, remplacements in CHANGEMENTS.items():
     fichier = RACINE / nom
     texte = fichier.read_text(encoding="utf-8")
