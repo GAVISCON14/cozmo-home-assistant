@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
 <title>Atelier de Cozmo</title>
 <link rel="stylesheet" href="atelier.css">
 </head>
@@ -10,32 +10,37 @@
 <header class="barre">
   <a id="retour" href="index.html" aria-label="Retour">←</a>
   <h1 id="titre">L'Atelier de Cozmo</h1>
-  <p id="etat" role="status"></p>
+  <div id="nommer" hidden><input id="nom" maxlength="40" aria-label="Nom du numéro" placeholder="Donne-lui un nom"><button type="button" id="enregistrer" class="gros vert">Garder</button></div>
 </header>
 <main>
   <div class="gauche">
-    <div id="scene"><p class="bulle" hidden></p></div>
-    <div class="lecture" id="lecture" hidden>
-      <button type="button" id="regarder" class="gros vert">▶ Regarder</button>
-      <button type="button" id="vrai" class="gros bleu">🤖 En vrai</button>
+    <div id="scene"><p class="bulle" hidden></p>
       <button type="button" id="stop" class="gros rouge">■ Stop</button>
+      <div class="lecture" id="lecture" hidden>
+        <button type="button" id="regarder" class="gros vert">▶ Regarder</button>
+        <button type="button" id="vrai" class="gros bleu">🤖 En vrai</button>
+      </div>
     </div>
+    <p id="etat" role="status"></p>
+    <p id="message" role="alert"></p>
   </div>
   <section id="vue-liste" class="droite">
     <button type="button" id="nouveau" class="gros vert large">+ Inventer un numéro</button>
+    <div class="onglets"><button type="button" id="onglet-idees">✨ Idées toutes prêtes</button><button type="button" id="onglet-miens">🧱 Mes numéros</button></div>
     <ul id="liste"></ul>
     <p class="note">Dans une automatisation, choisis l'action « Cozmo – Joue un numéro » et écris son nom.</p>
   </section>
   <section id="vue-edition" class="droite" hidden>
-    <div class="nom"><input id="nom" maxlength="40" aria-label="Nom du numéro" placeholder="Donne-lui un nom"><button type="button" id="enregistrer" class="gros vert">Garder</button></div>
-    <p id="message" role="alert"></p>
     <ol id="pile"></ol>
-    <p id="vide" class="note">Touche une brique en bas pour commencer.</p>
+    <button type="button" id="ajouter" class="gros vert large">+ Ajouter une étape</button>
     <div class="fois"><span>Jouer</span><button type="button" id="moins" aria-label="Une fois de moins">−</button><output id="fois">1 fois</output><button type="button" id="plus" aria-label="Une fois de plus">+</button></div>
     <button type="button" id="jeter" class="discret">Jeter ce numéro</button>
   </section>
 </main>
-<nav id="palette" aria-label="Ajouter une brique" hidden></nav>
+<section id="tiroir" aria-labelledby="tiroir-titre" hidden>
+  <div class="poignet"><h2 id="tiroir-titre"></h2><button type="button" id="fermer" class="gros">OK</button></div>
+  <div id="tiroir-corps"></div>
+</section>
 <script type="module" src="atelier.js"></script>
 </body>
 </html>

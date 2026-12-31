@@ -9,6 +9,18 @@ const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const doux = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
 const rad = THREE.MathUtils.degToRad;
 
+// Spectacles dessinés simplement : son visage, son cri, son geste.
+const IMITATIONS = {
+  chat: ["happiness", "Miaou !", "penche"], chien: ["excitement", "Ouaf !", "saute"], canard: ["surprise", "Coin coin !", "penche"], poule: ["confusion", "Cot cot !", "hoche"],
+  coq: ["amazement", "Cocorico !", "hoche"], vache: ["boredom", "Meuh !", "hoche"], mouton: ["neutral", "Bêê !", "tremble"], grenouille: ["surprise", "Croa !", "saute"],
+  elephant: ["happiness", "Pouêt !", "bras"], tigre: ["anger", "Grrr !", "bondit"], serpent: ["suspicion", "Ssss !", "tremble"], pompier: ["excitement", "Pin-pon !", "tourne"],
+  vampire: ["suspicion", "Mouahaha !", "bondit"], zombie: ["tiredness", "Rrrh...", "bras"], goule: ["fury", "Bouh !", "bondit"], fete: ["excitement", "Youpi !", "saute"],
+  orchestre: ["happiness", "La la la !", "bras"], youhou: ["excitement", "Youhou !", "tourne"], bavard: ["happiness", "Bla bla bla !", "hoche"], oui: ["happiness", "Oui !", "hoche"],
+  non: ["annoyance", "Non !", "non"], sais_pas: ["confusion", "Euh...", "bras"], reflechir: ["skepticism", "Hmm...", "penche"], etonne: ["amazement", "Oh !", "saute"],
+  peur: ["fear", "Aaah !", "tremble"], beurk: ["disgust", "Beurk !", "non"], enerve: ["fury", "Grrr !", "bras"], perdu: ["sadness", "Oh non...", "baisse"],
+  eternuer: ["surprise", "Atchoum !", "saute"], hoquet: ["embarrassment", "Hic !", "saute"], tournis: ["confusion", "Oh là là...", "penche"],
+};
+
 export class Arret extends Error {}
 
 // --- L'écran : mêmes images que le robot, une ligne sur deux ---
@@ -276,12 +288,40 @@ export class Scene {
     return this._pendant(Math.abs(arc) / v, (x) => { this.cap = de + rad(degres) * x; this.avance = [g - arc * x, d + arc * x]; });
   }
 
-  async brique(b) {
+  // Mouvement en boucle : il finit son geste quand « encore » dit non.
+  async _remuer(cle, bas, haut, encore) {
+    do { await this._vers(cle, haut, 0.45); await this._vers(cle, bas, 0.45); } while (encore());
+  }
+  async _danser(v, encore) {
+    const cap = this.cap;
+    await this._tourner(22, v);
+    do { await this._tourner(-44, v); await this._tourner(44, v); } while (encore());
+    await this._tourner(-22, v); this.cap = cap;
+  }
+  // Une étape : les familles jouent en même temps, les briques d'une famille se suivent.
+  async etape(briques) {
+    const pistes = new Map(), debut = this.temps;
+    for (const b of briques) pistes.set(b.sorte, [...(pistes.get(b.sorte) || []), b]);
+    const boucle = (b) => b.position === "remue" || b.sens === "danse";
+    let reste = [...pistes.values()].filter((p) => !boucle(p.at(-1))).length;
+    await Promise.all([...pistes.values()].map(async (p) => {
+      for (const [i, b] of p.entries()) {
+        const fin = i === p.length - 1, depuis = this.temps;
+        await this.brique(b, fin ? () => reste > 0 || this.temps - debut < 2 : () => this.temps - depuis < 2);
+        if (!fin && (b.sorte === "visage" || b.sorte === "lumieres")) await this._pendant(0.8);
+      }
+      if (!boucle(p.at(-1))) reste--;
+    }));
+  }
+
+  async brique(b, encore = () => false) {
     const t = this.temps;
     switch (b.sorte) {
       case "visage": this.ecran.visage(b.visage, t); return this._pendant(0.4);
-      case "tete": return this._vers("angleTete", TETES[b.position], 0.6);
-      case "bras": return this._vers("hauteurBras", BRAS[b.position], 0.6);
+      case "tete": if (b.position === "remue") return this._remuer("angleTete", 0, 35, encore);
+        return this._vers("angleTete", TETES[b.position], 0.6);
+      case "bras": if (b.position === "remue") return this._remuer("hauteurBras", 4, 8.5, encore);
+        return this._vers("hauteurBras", BRAS[b.position], 0.6);
       case "lumieres": this.lumiere = { mode: b.mode, couleur: b.couleur, t }; return this._pendant(0.05);
       case "attendre": return this._pendant(b.secondes);
       case "parler":
@@ -296,6 +336,7 @@ export class Scene {
       case "roues": {
         if (this.auSocle) return this._refuser();
         const v = VITESSES[b.vitesse];
+        if (b.sens === "danse") return this._danser(v * 0.75, encore);
         if (b.sens === "avancer" || b.sens === "reculer") return this._rouler(b.sens === "avancer" ? b.valeur : -b.valeur, v);
         return this._tourner(b.sens === "gauche" ? b.valeur : -b.valeur, v * 0.75);
       }
@@ -327,7 +368,7 @@ export class Scene {
   async _animer(nom) {
     const e = (n) => this.ecran.visage(n, this.temps), haut = (n = 1) => this._pendant(0.35 * n, (x) => { this.saut = Math.abs(Math.sin(x * Math.PI * n)) * 1.4; });
     const danse = (n) => this._pendant(n * 0.5, (x) => { this.penche = Math.sin(x * Math.PI * 2 * n / 2) * 0.12; });
-    const cap = this.cap;
+    const cap = this.cap, fois = (n) => () => --n > 0;
     try {
       if (nom === "hello") { e("happiness"); await this._vers("angleTete", 35, 0.4); await this._vers("hauteurBras", 9, 0.3); await this._vers("hauteurBras", 5, 0.25); await this._vers("hauteurBras", 9, 0.25); await this._vers("hauteurBras", 3.2, 0.4); }
       else if (nom === "happy") { e("happiness"); await Promise.all([haut(3), this._vers("angleTete", 30, 0.5)]); }
@@ -339,7 +380,21 @@ export class Scene {
       else if (nom === "blink") { this.ecran.cligne = this.temps; await this._pendant(0.6); }
       else if (nom === "sleep") { e("tiredness"); await this._vers("angleTete", -20, 1.5); e("asleep"); await this._pendant(1.5); }
       else if (nom === "wake") { e("tiredness"); await this._pendant(0.6); e("surprise"); await this._vers("angleTete", 30, 0.5); await danse(2); e("neutral"); }
-    } finally { this.saut = this.penche = 0; if (nom === "curious" || nom === "celebrate") this.cap = cap; }
+      else if (IMITATIONS[nom]) {
+        const [visage, cri, geste] = IMITATIONS[nom];
+        e(visage); this._dire(cri);
+        if (geste === "saute") await haut(4);
+        else if (geste === "penche") await danse(5);
+        else if (geste === "hoche") await this._remuer("angleTete", -5, 30, fois(2));
+        else if (geste === "bras") await this._remuer("hauteurBras", 4, 9, fois(3));
+        else if (geste === "tremble") await this._pendant(1.8, (x) => { this.penche = Math.sin(x * 90) * 0.035; });
+        else if (geste === "bondit") { await this._rouler(5, 14); await this._pendant(0.6); await this._rouler(-5, 8); }
+        else if (geste === "non") { await this._tourner(20, 6); await this._tourner(-40, 6); await this._tourner(40, 6); await this._tourner(-20, 6); }
+        else if (geste === "tourne") await this._tourner(360, 8);
+        else await this._vers("angleTete", -15, 1.2);
+        await this._pendant(0.6); await this._vers("angleTete", 5, 0.3);
+      }
+    } finally { this.saut = this.penche = 0; this._dire(""); this.cap = cap; }
   }
 
   // Joue tout un numéro. « montrer » reçoit les positions des briques en cours.
@@ -356,7 +411,7 @@ export class Scene {
           while (briques[j].ensemble && j < briques.length - 1) j++;
           const ici = briques.slice(i, j + 1);
           montrer(ici.map((_, k) => i + k));
-          await Promise.all(ici.map((b) => this.brique(b)));
+          await this.etape(ici);
           i = j + 1;
         }
       }
