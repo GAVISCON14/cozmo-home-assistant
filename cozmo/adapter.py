@@ -28,6 +28,42 @@ PHRASES = {
 }
 CHANGEMENTS["personality.py"] = list(PHRASES.items())
 
+# Retour au socle (retour_socle.py) : commandes, mémoire de la position et arrêt prioritaire.
+CHANGEMENTS["robot.py"] = [
+    (
+        "        self._worker = threading.Thread(target=self._worker_loop,",
+        "        from .retour_socle import RetourSocle\n\n        self._retour = RetourSocle(self)\n"
+        "        self._worker = threading.Thread(target=self._worker_loop,",
+    ),
+    (
+        "        self._cmd_q.put((cmd, kwargs))",
+        '        if cmd == "stop":\n            self._retour.annuler()\n        self._cmd_q.put((cmd, kwargs))',
+    ),
+    (
+        "    def _do_stop(self) -> None:\n",
+        "    def _do_stop(self) -> None:\n        self._retour.fin_annulation()\n",
+    ),
+    (
+        '            "stop": self._do_stop,\n',
+        '            "stop": self._do_stop,\n            "retour_socle": self._retour.rentrer,\n'
+        '            "sortir_socle": self._retour.sortir,\n',
+    ),
+    (
+        '        if name == "greet":\n',
+        '        if name == "retour_socle":\n            self._retour.rentrer()\n            return\n'
+        '        if name == "sortir_socle":\n            self._retour.sortir()\n            return\n'
+        '        if name == "greet":\n',
+    ),
+    (
+        "            self._on_charger = on_charger\n",
+        "            self._on_charger = on_charger\n        self._retour.observer(cli)\n",
+    ),
+    (
+        '                "charging": self._charging',
+        '                "retour_socle": self._retour.etat,\n                "charging": self._charging',
+    ),
+]
+
 for nom, remplacements in CHANGEMENTS.items():
     fichier = RACINE / nom
     texte = fichier.read_text(encoding="utf-8")
