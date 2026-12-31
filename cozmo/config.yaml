@@ -1,5 +1,5 @@
 name: Cozmo
-version: "0.2.0"
+version: "0.2.1"
 slug: cozmo
 description: Relie le robot Cozmo à Home Assistant par une clé Wi-Fi dédiée.
 url: https://github.com/GAVISCON14/cozmo-home-assistant
