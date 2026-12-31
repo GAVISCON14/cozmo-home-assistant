@@ -6,7 +6,7 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle et première version de l'Atelier. Les nouveautés de la version 0.6.0 (actions en parallèle, nouveaux spectacles et numéros tout prêts) n'ont encore été essayées que sur un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle et première version de l'Atelier. Les nouveautés des versions 0.6.0 et 0.7.0 (actions en parallèle, nouveaux spectacles, numéros tout prêts, écran de veille) n'ont encore été essayées que sur un robot simulé.
 
 ## Le panneau
 
@@ -32,6 +32,16 @@ Faites-le rouler par terre. Il s'arrête s'il voit un vide devant lui, mais il n
 ![Les yeux de Cozmo clignent, changent d'expression, puis un texte s'affiche](images/ecran.gif)
 
 Ses yeux clignent, regardent autour de lui et changent d'expression en douceur. Un texte court s'affiche en grand, un texte long défile, puis les yeux reviennent. Les émojis ne s'affichent pas.
+
+### L'écran de veille
+
+![L'heure, la date, la météo et la température du salon défilent, puis les yeux reviennent](images/veille.gif)
+
+Sur son socle, après cinq minutes sans demande, Cozmo affiche tour à tour l'heure, la date, la météo et la température d'une pièce. Ses yeux reviennent dès qu'on lui demande quelque chose. Dans la configuration, indiquez une entité météo (`veille_meteo`) et un capteur (`veille_temperature`) ; le délai et le nom de la pièce se règlent aussi.
+
+De temps en temps, au hasard, il s'ennuie : il soupire, lève les yeux au ciel, tapote du bras, s'endort et se réveille en sursaut... Il ne quitte pas son socle, et ne bouge ni la tête ni le bras entre 20 h et 8 h. L'option `veille_ennui` arrête ces scènes.
+
+Pour lire ces deux valeurs, l'application utilise l'accès à Home Assistant accordé par le superviseur (`homeassistant_api`). Elle ne lit que ces deux entités et ne modifie rien.
 
 ## Dans les automatisations
 

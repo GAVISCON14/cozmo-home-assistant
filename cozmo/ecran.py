@@ -106,6 +106,7 @@ class Ecran:
         self._cle = None
         self._paquet = None
         self._panne = False
+        self.veille = None      # écran de repos (veille.py)
 
     # Commandes
 
@@ -125,6 +126,13 @@ class Ecran:
             t = self._horloge()
             self._depart = self._melange(t)
             self._cible, self._nom, self._change = cible, nom, t
+
+    def regarder(self, dx, dy, duree) -> None:
+        """Tourne les yeux d'un côté pendant un moment."""
+        with self._verrou:
+            t = self._horloge()
+            self._regard_avant, self._regard, self._regard_a = self._regard, (dx, dy), t
+            self._regard_suivant = t + duree
 
     def ecrire(self, texte, duree=None) -> None:
         """Affiche un texte, puis rend la place aux yeux. Un texte vide l'efface."""
@@ -211,7 +219,11 @@ class Ecran:
         with self._verrou:
             if self._texte and t >= self._texte[3]:
                 self._texte = None
-            neuve = self._lettres(t) if self._texte else self._yeux(t)
+            repos = self.veille.image() if self.veille and not self._texte else None
+            if repos:
+                neuve = None if repos[0] == self._cle else repos
+            else:
+                neuve = self._lettres(t) if self._texte else self._yeux(t)
             if neuve is None:
                 return None
             self._cle = neuve[0]
