@@ -55,8 +55,8 @@ CHANGEMENTS["personality.py"] = list(PHRASES.items())
 CHANGEMENTS["robot.py"] = [
     (
         "        self._worker = threading.Thread(target=self._worker_loop,",
-        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .phrases import Phrases\n        from .retour_socle import RetourSocle\n        from .veille import Veille\n\n"
-        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._phrases = Phrases(self)\n        self._retour = RetourSocle(self)\n        self._ecran.veille = Veille(self)\n"
+        "        from .ecran import Ecran\n        from .numeros import Numeros\n        from .phrases import Phrases\n        from .retour_socle import RetourSocle\n        from .sons import preparer\n        from .veille import Veille\n\n"
+        "        self._ecran = Ecran()\n        self._numeros = Numeros(self)\n        self._phrases = Phrases(self)\n        self._retour = RetourSocle(self)\n        self._ecran.veille = Veille(self)\n        preparer()\n"
         "        self._worker = threading.Thread(target=self._worker_loop,",
     ),
     (
@@ -161,6 +161,16 @@ import pycozmo  # noqa: E402
 CHANGEMENTS[Path(pycozmo.__file__).with_name("client.py")] = [(
     "robot.LiftPosition(height=util.Distance(mm=pkt.lift_height_mm))",
     "robot.LiftPosition(angle=util.Angle(radians=pkt.lift_height_mm))",
+), (
+    # Les animations d'origine : rythme, écran et son (voir spectacles.py).
+    "            self._ppclips[name] = anim.PreprocessedClip.from_anim_clip(clip)\n\n"
+    "        ppclip = self._ppclips[name]\n        self.play_anim_ppclip(ppclip)\n",
+    "\n        from companion.spectacles import jouer\n\n        jouer(self, clip)\n",
+)]
+# Une paupière creusée vers l'intérieur faisait échouer toute l'animation.
+CHANGEMENTS[Path(pycozmo.__file__).with_name("procedural_face.py")] = [(
+    "        draw.chord(((x3, y3), (x4, y4)), 0, 180, fill=1)\n",
+    "        if y4 >= y3:\n            draw.chord(((x3, y3), (x4, y4)), 0, 180, fill=1)\n",
 )]
 
 # Envoi au rythme du robot, sinon son tampon déborde et coupe les phrases (voir cadence.py).
@@ -169,7 +179,8 @@ CHANGEMENTS[Path(pycozmo.__file__).with_name("anim_controller.py")] = [(
     "        from companion.cadence import Cadence\n\n        timer = Cadence(self)\n",
 ), (
     "            audio_pkt, image_pkt, pkts = self.queue.get()\n",
-    "            audio_pkt, image_pkt, pkts = self.queue.get()\n            self.trame_son = audio_pkt  # sa bouche suit le son (ecran.py)\n",
+    "            audio_pkt, image_pkt, pkts = self.queue.get()\n            self.trame_son = audio_pkt  # sa bouche suit le son (ecran.py)\n"
+    "            if callable(image_pkt):\n                image_pkt = image_pkt()  # calculée au dernier moment (spectacles.py)\n",
 )]
 
 # Un paquet perdu en Wi-Fi n'était renvoyé que si Cozmo se taisait. Comme il parle sans arrêt, la file

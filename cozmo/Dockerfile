@@ -1,3 +1,12 @@
+# Les sons d'origine de Cozmo sont au format Wwise : ww2ogg (licence BSD) les rend lisibles par ffmpeg.
+FROM ubuntu:24.04 AS ww2ogg
+ARG WW2OGG=14ed9b0dd62e815a38702b5f03c57006cbe2501b
+RUN apt-get update \
+ && DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends g++ make curl ca-certificates \
+ && mkdir /ww2ogg \
+ && curl -fsSL "https://github.com/hcs64/ww2ogg/archive/${WW2OGG}.tar.gz" | tar xz -C /ww2ogg --strip-components=1 \
+ && make -C /ww2ogg
+
 FROM ubuntu:24.04
 
 ARG COMPAGNON=d2611a10a90cf9bbd8595d779fa3096bf34bcdd9
@@ -18,6 +27,9 @@ RUN mkdir -p /app \
  && python3 -m venv /venv \
  && pip install --no-cache-dir -r /app/companion/requirements.txt opencv-python-headless==5.1.0.95 websocket-client==1.9.2
 
+COPY --from=ww2ogg /ww2ogg/ww2ogg /usr/local/bin/ww2ogg
+COPY --from=ww2ogg /ww2ogg/packed_codebooks_aoTuV_603.bin /ww2ogg/COPYING /usr/local/share/ww2ogg/
+
 # Dessin 3D de l'Atelier.
 ARG THREE=0.170.0
 ARG THREE_SHA256=4a608a355dcaba72e0e5383cdc814303f5b6060b43c238cdf6932dceb699238d
@@ -30,7 +42,7 @@ RUN curl -fsSL "https://registry.npmjs.org/three/-/three-${THREE}.tgz" -o /tmp/t
 
 COPY adapter.py demarrer.py /app/
 COPY LICENCE-FCL.HA.CozmoAddon.txt /app/
-COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py phrases.py details.py humeurs.py veille.py /app/companion/
+COPY retour_socle.py cadence.py etiquette.py ecran.py numeros.py phrases.py details.py humeurs.py veille.py spectacles.py sons.py /app/companion/
 COPY panneau/ /app/companion/static/
 RUN python /app/adapter.py
 
