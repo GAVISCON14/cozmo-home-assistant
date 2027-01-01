@@ -6,13 +6,13 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts, les humeurs, les petits mouvements, la bouche, et le son et l'écran des spectacles n'ont encore été essayés qu'avec un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille, première version de l'Atelier, et spectacles avec leurs sons et leurs yeux d'origine (la vache, le mouton et le tigre vérifiés en entier). Les actions en parallèle, les numéros tout prêts, la bouche et une partie des humeurs et des petits mouvements n'ont encore été essayés qu'avec un robot simulé.
 
 ## Le panneau
 
 Le panneau **Cozmo** de Home Assistant tient sur un téléphone. En haut, l'écran de Cozmo et son état. En dessous, cinq onglets :
 
-- **Jouer** : l'accès à l'Atelier et aux réglages de l'écran de veille, plus de trente spectacles rangés par thème et tous les numéros, à lancer d'un doigt ;
+- **Jouer** : l'accès à l'Atelier et aux réglages de l'écran de veille, plus de trente spectacles rangés par thème, avec les bruits d'origine de Cozmo, et tous les numéros, à lancer d'un doigt ;
 - **Visages** : ses 25 expressions ;
 - **Parler** : lui faire dire ou écrire un texte ;
 - **Phrases** : tout ce qu'on peut lui dire à voix haute, et ce qui le fait réagir tout seul ;
