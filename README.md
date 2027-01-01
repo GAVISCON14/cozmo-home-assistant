@@ -212,7 +212,7 @@ Le mot de passe de Cozmo se saisit uniquement dans Home Assistant. Ne l'écrivez
 
 ## Origine et licence
 
-L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). Le Cozmo en 3D est dessiné avec [three.js](https://threejs.org), sous licence MIT. Ses bruits d'origine sont rendus lisibles par [ww2ogg](https://github.com/hcs64/ww2ogg), sous licence BSD. La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
+L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). Le Cozmo en 3D est dessiné avec [three.js](https://threejs.org), sous licence MIT. Ses bruits d'origine sont rendus lisibles par [ww2ogg](https://github.com/hcs64/ww2ogg), sous licence BSD. La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo). Le rythme d'envoi s'appuie sur les mesures de [cozmo-stack](https://github.com/jimbuschman/cozmo-stack).
 
 Les animations d'origine appartiennent à leurs ayants droit. Elles ne sont pas dans ce dépôt : l'application les télécharge au premier démarrage depuis une [archive tierce](https://github.com/cristobalraya/cozmo-archive).
 
