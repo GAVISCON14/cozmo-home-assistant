@@ -6,7 +6,7 @@ Une application Home Assistant qui fait d'un robot Cozmo un petit compagnon : il
 
 Elle tourne sur la machine de Home Assistant et se connecte au Wi-Fi de Cozmo. Aucun téléphone ni ordinateur ne reste allumé.
 
-> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts, les humeurs, les petits mouvements et la bouche n'ont encore été essayés qu'avec un robot simulé.
+> **État : projet personnel, en cours d'essai.** Essayés avec un vrai Cozmo en version 2458 : voix, visages, caméra, commandes vocales, retour au socle, écran de veille et première version de l'Atelier. Les actions en parallèle, les nouveaux spectacles, les numéros tout prêts, les humeurs, les petits mouvements, la bouche, et le son et l'écran des spectacles n'ont encore été essayés qu'avec un robot simulé.
 
 ## Le panneau
 
@@ -52,7 +52,7 @@ Quelques règles pour une phrase bien comprise :
 - au moins deux mots, sans chiffres : écrivez « dix », pas « 10 » ;
 - « Cozmo » est un nom rare, alors « robot » est accepté à sa place dans chaque phrase ;
 - une phrase déjà prise par une automatisation est refusée ;
-- un spectacle se joue par terre : sur son socle, Cozmo ne bouge pas.
+- un spectacle se joue par terre, avec les bruits et les yeux d'origine : sur son socle, Cozmo ne bouge pas.
 
 Seules les phrases créées ici se changent ou se suppriment ici. Les autres se modifient dans Home Assistant.
 
@@ -212,7 +212,7 @@ Le mot de passe de Cozmo se saisit uniquement dans Home Assistant. Ne l'écrivez
 
 ## Origine et licence
 
-L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). Le Cozmo en 3D est dessiné avec [three.js](https://threejs.org), sous licence MIT. La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
+L'application télécharge et adapte [FCL.HA.CozmoAddon](https://github.com/fclage/FCL.HA.CozmoAddon) de Filipe Lage, sous [licence MIT](cozmo/LICENCE-FCL.HA.CozmoAddon.txt). Il s'appuie sur [PyCozmo](https://github.com/zayfod/pycozmo). Le Cozmo en 3D est dessiné avec [three.js](https://threejs.org), sous licence MIT. Ses bruits d'origine sont rendus lisibles par [ww2ogg](https://github.com/hcs64/ww2ogg), sous licence BSD. La méthode du retour au socle vient de [SmartCozmo](https://github.com/sun4git/SmartCozmo).
 
 Les animations d'origine appartiennent à leurs ayants droit. Elles ne sont pas dans ce dépôt : l'application les télécharge au premier démarrage depuis une [archive tierce](https://github.com/cristobalraya/cozmo-archive).
 
