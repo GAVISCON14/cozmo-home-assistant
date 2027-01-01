@@ -180,7 +180,8 @@ CHANGEMENTS[Path(pycozmo.__file__).with_name("anim_controller.py")] = [(
 ), (
     "            audio_pkt, image_pkt, pkts = self.queue.get()\n",
     "            audio_pkt, image_pkt, pkts = self.queue.get()\n            self.trame_son = audio_pkt  # sa bouche suit le son (ecran.py)\n"
-    "            if callable(image_pkt):\n                image_pkt = image_pkt()  # calculée au dernier moment (spectacles.py)\n",
+    "            if callable(image_pkt):\n                image_pkt = image_pkt()  # calculée au dernier moment (spectacles.py)\n"
+    "            if self.animations_enabled:\n                timer.attendre(audio_pkt, image_pkt or self.last_image_pkt, pkts)\n",
 )]
 
 # Un paquet perdu en Wi-Fi n'était renvoyé que si Cozmo se taisait. Comme il parle sans arrêt, la file
